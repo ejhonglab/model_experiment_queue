@@ -3,7 +3,7 @@ model with the antennal lobe's connections with LNs and APL's gains, forms and o
 maps and files: every term at its start (the wiring, the table of PN rates, APL's weights, the curve, the breadth), a gain
 that moves its own glomerulus alone, the ranges and doses of each form's numbers, the powers of profiles and the deals, the
 breadth by source, odors and exponent, the lock (its draft, its counted table, its amendments), the budgets and the cap, the
-lanes, the solves inside one-sided ranges, the folds (whose odors never enter), the choices on odors left out, the classes
+lanes, the solves inside one-sided ranges, the folds (whose odors never enter), the choices on odors left out, the verdicts
 and the order of the outcomes, the readings beside, and the whole flow on a planted linear and a planted saturating model. No
 model is run."""
 import dataclasses
@@ -1000,7 +1000,7 @@ def test_the_deals_move_every_gain_and_profile_together():
 
 
 # ---------------------------------------------------------------------------
-# the classes, the outcome and the readings beside
+# the verdicts, the outcome and the readings beside
 
 def _change(m, n=4, spread=0.0, **stages):
     w = [f'w{i}' for i in range(n)]
@@ -1034,10 +1034,10 @@ def _point(**kw):
     p = dict(candidate=True, change=-0.15, keep_share=0.6, deals=[0.0, 0.01, -0.02, 0.0, -0.14], fall=0.2, permuted=[0.1, 0.15],
              panels=dict(holds=True))
     p.update(kw)
-    return dict(label='x', **E.classes_of(p))
+    return dict(label='x', **E.verdicts_of(p))
 
 
-def test_the_classes():
+def test_the_verdicts():
     p = _point()
     assert p['n_deals_beaten'] == 4 and p['holds'] is True and p['fails'] == []
     assert _point(deals=[0.0, 0.0, 0.0, -0.1, -0.14])['fails'] == ['beyond_deals'] and _point(deals=[])['holds'] is True
@@ -1132,7 +1132,7 @@ class World:
             f[w] = self.base + self.away * self.rest.get('A1', 0.0)
         perms = {i: self.base + 0.02 * rng.normal(size=n) for i in range(4)}      # four controls and two strengths, for speed
         self.E = E184.Entries(frame=f, stages=self.stages, perm_means=perms)
-        self.held, self.unheld, self.classes, self.base_level, self.made = {}, set(), None, base_level, {}
+        self.held, self.unheld, self.n_candidates, self.base_level, self.made = {}, set(), None, base_level, {}
         fold = [dict(PROFILE)] * 4
         self.lock = dict(design=E.check_design(design), sha256='s', fit_rules=dict(folds=E184.fold_odors(MEGAMAT)),
                          bars=dict(stages_all_views={s: 5.0 for s in self.stages}, stages={s: 5.0 for s in self.stages}),
@@ -1144,7 +1144,7 @@ class World:
                             base_missing=self.base_missing, require_lock=lambda check_git=True: self.lock,
                             require_clean=lambda: None, identity_state=lambda lock: 'exact',
                             claw_glomeruli=lambda: list(FREE), apl_multiplier=lambda s, c: 1.0, base_reading=self.base_reading,
-                            megamat_classes=self.megamat_classes).items():
+                            megamat_verdicts=self.megamat_verdicts).items():
             monkeypatch.setattr(E, name, f)
 
     def act(self, coords):
@@ -1167,8 +1167,8 @@ class World:
     def base_reading(self, lock, form):
         return dict(T_b=self.base_level, T_b_fitted=0.934, T_a=1.0, T_a_fitted=1.0, guard={}, worse_all_views=[])
 
-    def megamat_classes(self, lock, points):
-        return [dict(candidate=i < (self.classes or 0)) for i in range(len(points))]
+    def megamat_verdicts(self, lock, points):
+        return [dict(candidate=i < (self.n_candidates or 0)) for i in range(len(points))]
 
     def make(self, limit=40):
         """Advances and makes every listed read until nothing is listed."""
@@ -1199,7 +1199,7 @@ def _decisions(key='all'):
 
 def test_the_flow_goes_through_the_design(monkeypatch):
     w = World(monkeypatch, _design(), TARGET, noise=0.02, rest={'A1': 0.09, 'L0': 0.0, 'G': 0.0})
-    w.classes = 3
+    w.n_candidates = 3
     r = w.make()
     assert r['waiting'] == [] and E.load_gates()['base']['name'] == 'bf' and not _decisions()['closed']
     fits, dec, n = w.fits(), _decisions(), w.n()
@@ -1328,7 +1328,7 @@ def _score(w, monkeypatch):
         ws = dict(T_b=E.T_WIRINGS, T_a=E.T_WIRINGS, all8=E.ALL_WIRINGS)[rd]
         return {n: {x: dict(stage=level(n), **{s: 1.0 for s in w.stages}) for x in ws} for n in names}, {}, {}
     ok = dict(improves=True, worse=[])
-    for name, f in dict(registered=lambda ld: contextlib.nullcontext(ld), guard_class=lambda F, n, lock, base=None: dict(ok),
+    for name, f in dict(registered=lambda ld: contextlib.nullcontext(ld), guard_verdict=lambda F, n, lock, base=None: dict(ok),
                         _panels_of=lambda F, n, extra, E139: dict(panel_changes={}, panels=dict(holds='E208w' not in n)),
                         measured_quantities=lambda: {s: dict(PROFILE) for s in E.GAIN_SITES},
                         dendrites_of=lambda lock, pts: [dict(point=p, error=1.0) for p, c in pts]).items():

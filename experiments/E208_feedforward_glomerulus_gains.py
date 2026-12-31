@@ -503,7 +503,7 @@ CHOICES: Tuple[dict, ...] = tuple(dict(id=i, point=p, chosen=c) for i, p, c in (
     ('candidate',
      "'a candidate'",
      'the fall on T against half b by more than 0.063, its standard error and near-tie beside; the stages on '
-     "strength in the same reading; the guard is E139's class rule on the eight wirings at E139's spreads, all "
+     "strength in the same reading; the guard is E139's verdict rule on the eight wirings at E139's spreads, all "
      "from the fitted model's saved runs"),
     ('references',
      "a curve's reference, 'fixed in the lock' (OPEN: the lock can fix the rule and the fitted model's values "
@@ -2644,7 +2644,7 @@ def deal_label(label: str, j: int) -> str:
 
 
 # ---------------------------------------------------------------------------
-# the classes on megamat (pure where they take their values)
+# the verdicts on megamat (pure where they take their values)
 
 @contextlib.contextmanager
 def registered(loaders: Mapping[str, object]):
@@ -2703,8 +2703,8 @@ def stage_errors(F, names: Sequence[str], lock: Mapping, wirings: Sequence[str] 
     return out
 
 
-def guard_class(F, name: str, lock: Mapping, base: str = BASE_NAME) -> dict:
-    """E139's class of a point on the eight wirings against all the flies, from the fitted model (E136's `compare` and
+def guard_verdict(F, name: str, lock: Mapping, base: str = BASE_NAME) -> dict:
+    """E139's verdict on a point on the eight wirings against all the flies, from the fitted model (E136's `compare` and
     `classify`'s rule at the lock's spreads): 'improves' where megamat's stage error on strength falls by more than twice its
     standard error and no stage is further beyond its spread on strength or over all views; 'worse' names those that are.
     None while a wiring is unread."""
@@ -3016,9 +3016,9 @@ class Flow:
         """Step 5: the first two of the tested points that are candidates on megamat, on the held-out panels and with their
         own odors left out of the breadth; the first one carried into two other forms and its folds refitted in full."""
         if 'candidates' not in self.dec:
-            cl = megamat_classes(self.lock, [(self.fits['fits'][p['fit']], p['label']) for p in self.dec['points']])
-            self.dec['classes'] = [dict(fit=p['fit'], label=p['label'], **c) for p, c in zip(self.dec['points'], cl)]
-            self.dec['candidates'] = [dict(fit=c['fit'], label=c['label']) for c in self.dec['classes']
+            cl = megamat_verdicts(self.lock, [(self.fits['fits'][p['fit']], p['label']) for p in self.dec['points']])
+            self.dec['verdicts'] = [dict(fit=p['fit'], label=p['label'], **c) for p, c in zip(self.dec['points'], cl)]
+            self.dec['candidates'] = [dict(fit=c['fit'], label=c['label']) for c in self.dec['verdicts']
                                       if c['candidate']][:int(self.g['max_candidates'])]
         for i, c in enumerate(self.dec['candidates']):
             fit = self.fits['fits'][c['fit']]
@@ -3046,17 +3046,17 @@ def own_label(label: str) -> str:
 
 def base_reading(lock: Mapping, form: str) -> dict:
     """A changed base's megamat stage error on T against each half beside the fitted model's (one-fly units, the mean over the
-    wirings), and its guard on the eight wirings (`guard_class`; 'worse_all_views': the stages further over all views)."""
+    wirings), and its guard on the eight wirings (`guard_verdict`; 'worse_all_views': the stages further over all views)."""
     nm = name_of(form, BASE_LABEL)
     with registered(loaders_of([(form, BASE_LABEL)])) as F:
         v = {rd: M._e189().reading_scores(F, [nm, BASE_NAME], rd)[1] for rd in ('T_b', 'T_a')}
-        g = guard_class(F, nm, lock)
+        g = guard_verdict(F, nm, lock)
     return dict({rd: x[nm]['stage'] for rd, x in v.items()}, **{f'{rd}_fitted': x[BASE_NAME]['stage'] for rd, x in v.items()},
                 guard=g, worse_all_views=[s for s in g['worse'] if s.endswith(', all views')])
 
 
-def megamat_classes(lock: Mapping, points: Sequence[Tuple[Mapping, str]]) -> List[dict]:
-    """The tested points' classes on megamat from the fitted model (`candidate_of`): on T against each half and on the eight
+def megamat_verdicts(lock: Mapping, points: Sequence[Tuple[Mapping, str]]) -> List[dict]:
+    """The tested points' verdicts on megamat from the fitted model (`candidate_of`): on T against each half and on the eight
     wirings, with the guard."""
     names = [(f['context'], lab) for f, lab in points]
     with registered(loaders_of(names)) as F:
@@ -3065,7 +3065,7 @@ def megamat_classes(lock: Mapping, points: Sequence[Tuple[Mapping, str]]) -> Lis
         out = []
         for n in nm:
             r = {rd: change_record(vals[rd].get(n), vals[rd].get(BASE_NAME)) for rd in vals}
-            g = guard_class(F, n, lock)
+            g = guard_verdict(F, n, lock)
             out.append(dict(**r, guard=g, candidate=candidate_of(r['T_b'], g, lock['bars'])))
     return out
 
@@ -3145,8 +3145,8 @@ TEST_WORDS: Dict[str, str] = {
     'holds_on_panels': 'no held-out panel pays'}
 
 
-def classes_of(p: Mapping) -> dict:
-    """A tested point's classes (pure). `p`: 'candidate' (`candidate_of`); 'change' (on T against half b); 'keep_share' (the
+def verdicts_of(p: Mapping) -> dict:
+    """A tested point's verdicts (pure). `p`: 'candidate' (`candidate_of`); 'change' (on T against half b); 'keep_share' (the
     nested falls over its own); 'deals' (the deals' changes on T, [] where it has nothing by glomerulus: the other tests
     decide); 'fall' and 'permuted' (the falls where fitted of its fit and of the two to permuted flies, the same number of
     steps); 'panels' (`panel_verdict` or None). Each test True, False or None while unread; `holds` over all, `fails` those
@@ -3407,7 +3407,7 @@ def adds_rows(cells: Mapping[str, Mapping], flow: Flow) -> List[dict]:
 
 
 def point_rows_of(flow: Flow, extra: dict) -> List[dict]:
-    """The tested points with their classes (`classes_of`): megamat, the nested falls on odors left out, the deals, the fits
+    """The tested points with their verdicts (`verdicts_of`): megamat, the nested falls on odors left out, the deals, the fits
     to permuted flies, the panels (with their own odors left out of the breadth beside), the forms they were carried into and
     the folds refitted in full."""
     from experiments import E139_normalization_ladder as E139
@@ -3449,7 +3449,7 @@ def point_rows_of(flow: Flow, extra: dict) -> List[dict]:
             return change_record(vals[rd].get(name_of(form, label)), vals[rd].get(base))
         for r in recs:
             f, n = r['form'], name_of(r['form'], r['label'])
-            g = guard_class(F, n, flow.lock)
+            g = guard_verdict(F, n, flow.lock)
             r.update({rd: ch(rd, f, r['label']) for rd in vals}, guard=g)
             r.update(candidate=candidate_of(r['T_b'], g, flow.lock['bars']), change=r['T_b']['change'],
                      deals=[ch('T_b', f, d)['change'] for d in r['deal_labels']])
@@ -3464,7 +3464,7 @@ def point_rows_of(flow: Flow, extra: dict) -> List[dict]:
                 for q in (n, BASE_NAME):
                     extra.setdefault('stages', []).extend(dict(name=q, reading=rd, wiring=w, **v)
                                                           for w, v in (vals[rd].get(q) or {}).items())
-            out.append(dict(r, **classes_of(r)))
+            out.append(dict(r, **verdicts_of(r)))
     return out
 
 
