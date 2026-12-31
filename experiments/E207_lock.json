@@ -1,6 +1,330 @@
 {
  "experiment": "E207_antennal_lobe_sensitivity",
- "status": "stub",
- "note": "interface first: no part runs under a stub; the definitions follow with the implementation, before step 1",
- "mixtures_panel": {"allowed": false, "why": "a hold: whether the rule on Sam's data covers the kiwi / control-mixture ORN table waits for Tom's answer; no part reads the table while this is false"}
+ "status": "final",
+ "script": "experiments/E207_antennal_lobe_sensitivity.py",
+ "planner": "a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-31 10:42",
+ "entry": {
+  "file": "notes/dec31_feedforward_entries.txt",
+  "sha256": "33d0d90f729f0f2768281e7c430946c38f77ca1e4d6c64ca23dc1d3aeb9ac44b"
+ },
+ "constants": {
+  "norms": {
+   "family": {
+    "pn_inhadd": 31.4088,
+    "pn_inhsc": 368.6631
+   },
+   "fitted": {
+    "pn_inhadd": 1017.3029960275284,
+    "pn_inhsc": 598.8538286521416
+   }
+  },
+  "rungs": [
+   "G",
+   "S",
+   "Q",
+   "H"
+  ],
+  "s_bounds": [
+   0.0,
+   4.0
+  ],
+  "q_bounds": [
+   0.0,
+   0.05
+  ],
+  "model_value": {
+   "s": 1.0,
+   "q": 0.0
+  },
+  "n_grid": 81,
+  "grid_base": 9.0,
+  "fit_eps": 1e-05,
+  "fit_maxiter": 200,
+  "at_bound": 0.001,
+  "n_perm": 20,
+  "n_deal": 20,
+  "min_exceeded": 19,
+  "seed": 0,
+  "tags": [
+   2071,
+   2072,
+   2073,
+   2074
+  ],
+  "readings": [
+   "curve_noise",
+   "affine_noise"
+  ],
+  "keep_se_mult": 2.0,
+  "n_boot_keep": 200,
+  "order": [
+   [
+    "V none",
+    "low",
+    [
+     "V"
+    ],
+    [],
+    "Root et al. 2008"
+   ],
+   [
+    "DC4 low",
+    "low",
+    [
+     "DC4"
+    ],
+    [],
+    "Hong and Wilson 2015"
+   ],
+   [
+    "VA3 high",
+    "high",
+    [
+     "VA3"
+    ],
+    [],
+    "Hong and Wilson 2015"
+   ],
+   [
+    "VM7 above DL5",
+    "above",
+    [
+     "VM7d",
+     "VM7v"
+    ],
+    [
+     "DL5"
+    ],
+    "Olsen et al. 2010"
+   ]
+  ],
+  "n_order": 10000,
+  "order_alpha": 0.05,
+  "hallem": [
+   1000,
+   1000,
+   0.05,
+   8
+  ],
+  "tolerances": {
+   "hz": 1e-09,
+   "point": 1e-09,
+   "run_hz": 1e-06,
+   "record": 0.0005
+  },
+  "published": {
+   "file": "data/hong_wilson_2015_sensitivity/glomerulus_sensitivity.csv",
+   "columns": {
+    "glomerulus": "the glomerulus, named as the model names it (e.g. 'VM7d', 'DM1'); one row each",
+    "sensitivity": "the glomerulus's sensitivity to LN activation as published (0 none; higher is more sensitive), finite and not negative, every row in the same unit",
+    "source": "where the value is from: the paper's figure and panel or its data file, and who supplied it"
+   },
+   "optional": {
+    "n": "recordings behind the value",
+    "sem": "its standard error",
+    "units": "the value's unit"
+   },
+   "min_shared": 10
+  },
+  "bar": 0.063,
+  "se_times": 2.0,
+  "step2_wirings": [
+   "real",
+   "M1"
+  ],
+  "t_wirings": [
+   "P3",
+   "P4",
+   "M2",
+   "M3"
+  ],
+  "panels": [
+   "validation2",
+   "mixtures",
+   "apl16"
+  ],
+  "panel_keys": [
+   "validation2/validation2/on",
+   "mixtures/cmix/on",
+   "apl16/apl16/on",
+   "apl16/apl16/off"
+  ],
+  "budgets": {
+   "step2": 6,
+   "step3": 60
+  }
+ },
+ "definitions": {
+  "lateral signal": "L(t) = 0.25 inhA + 0.75 inhB, the model's own (olfsysm's two inhibition traces, tau 0.1 and 0.4 s, from the summed recorded input), in E135's port",
+  "presynaptic form": "the drive of PN g times pn_inhsc / (pn_inhadd + s_g L); the model has s_g = 1; 0 <= s_g <= 4",
+  "postsynaptic form": "q_g L subtracted from PN g's rate after its curve, in the PN equation's target; the model has q_g = 0; 0 <= q_g <= 0.05. The bound: at 0.05 the largest window-mean L over megamat's odors (3914) takes 196 Hz from the target, the whole of the curve's 200 Hz",
+  "rungs": "on E135's 28 shared glomeruli, at the family's and at the fitted model's normalization: G, E135's measured gains; S, G with s_g fitted; Q, G with q_g fitted; H, G with s_g = c x the published value over the shared glomeruli's mean, c fitted. Every other glomerulus keeps the model's own PN",
+  "kept": "E135's rule: the held-out matrix error (the mean of the two directions, E135's keep reading) lower than G's by more than two standard errors of the paired difference over resampled flies, and no higher in either direction; and the gain over G above that of at least 19 of 20 fits to dendrites with permuted odor labels and of 19 of 20 deals of the fitted values to other glomeruli. Strength by odor beside",
+  "megamat gate": "a candidate: megamat's stage error (one-fly units, strength by odor, the held-out half) under the base's by more than 0.063, the mean over the hemibrain's wiring and the re-draw M1, with no megamat stage above its base by more than its own spread",
+  "holds": "the gate passes on T's four wirings as well, no held-out panel's KC-soma error rises beyond its own spread over the eight wirings, and the rung leaves no realism band that the base keeps"
+ },
+ "choices": {
+  "measured gains": "G is E135's R2m rule (the measured gain over the stage's own) at the rung's normalization held fixed: E135's own R2m sat on its refitted global parameters, a different one per fold. Step 0 checks the port on E135's saved R0 and R2m at E135's parameters; G is new at both normalizations",
+  "fitted normalization": "E135 saved no stage at the fitted model's normalization. The identity there is bit for bit against E135's own port, against the PN rates of the fitted model's saved megamat run and against the strength errors of record",
+  "glomeruli outside the 28": "s = 1, q = 0 and gain 1; in steps 2 and 3 their PN rates are the model's own (not set, and not rescaled)",
+  "fit": "E135's `fit_gains` with the value in the gain's place: its loss, L-BFGS-B from the model's value (s = 1, q = 0), rates interpolated from one batched run over 81 grid values and run exactly at the end; one start",
+  "permuted labels": "E135's convention for its lateral terms: the gains stay the real fits', only s or q (or H's scale) is fitted to the permuted dendrites, read on the real held-out flies and odors; the same 20 permutations for every rung and normalization",
+  "deals": "the cross-fit's own values dealt among the 28 (the same deal in every fold and direction), the gains left in place, nothing refitted",
+  "step 2 rung": "if several rungs are kept: one at the fitted model's normalization first, then the lowest held-out matrix error",
+  "tables": "E135's ruling 5: fits to all seven PN flies; each megamat odor from the fold fit that left it out, others from the fit to all 17; one factor per fit that holds the table's pooled SD at the fitted model's own stage's; clipped inside the PNs' reach",
+  "permuted table": "E135's `permute_terms`: gains and sensitivities move together, one permutation per wiring",
+  "re-draw": "M1, as in E195, E199 and E202",
+  "gate over two wirings": "the mean of the two; wirings on both sides of the bar are named a near-tie",
+  "terminals": "z is the summed terminal response without the glomerulus's own; the full sum (E135's) and the sum of Hallem's own rates beside. 'Differs' where p <= 0.05 for a slope per glomerulus against one common slope, permuting the common fit's residuals over the odors",
+  "order test": "on S's fit to all seven flies and all 17 odors, at each normalization, the halves beside; VM7 is the mean of VM7d and VM7v; found where every testable extreme lies on its side and p <= 0.05 over 10,000 deals. With rung H's table also the Spearman \u03c1 of S's values with the published ones over the glomeruli both have, its p over 10,000 deals",
+  "control mixtures in megamat's units": "beside, by E203's reader; the reading of record (as uploaded) enters 'holds'",
+  "resting rates": "beside, no rule: step1_values.csv gives each PN's rate before the odor at its fitted value. s scales the lateral signal at rest as well: at the family's normalization s = 0 leaves the 28 PNs at rest at 146 to 160 Hz (the model's own s = 1: 8 to 22 Hz; at the fitted model's normalization 10 to 19 Hz against 6 to 16 Hz). A value that needs such a rest is named with the realism points",
+  "numpy kernels": "recorded, not required: the identities allow 1e-9 Hz between hosts, and say whether they are exact"
+ },
+ "open_points": [
+  {
+   "id": "kept_in_both_directions",
+   "text": "The entry says \"under G's by more than twice its standard error, in both directions\". E135's rule, which it names, asks more than two standard errors of the mean over the directions and no rise in either. Read literally, the entry asks two standard errors in each. E135's decides here; the literal reading is computed beside ('kept_each_direction'), and a rung on which they differ is named in the score. The literal one is the stricter: where they differ it would make (c), (b) or (a) a (d)."
+  },
+  {
+   "id": "named_extremes_not_recorded",
+   "text": "V and DC4 are not among E135's 28 shared glomeruli, so no value is fitted for them. The order test can read only VA3 (high) and VM7 above DL5: two of the four extremes, and neither of the insensitive ones."
+  },
+  {
+   "id": "family_normalization_in_step_2",
+   "text": "If only a rung at the family's normalization is kept, its table under the fitted model's calyx also changes the normalization of the 28, not only their sensitivity. The read is allowed and the score names it ('crosses_normalizations')."
+  },
+  {
+   "id": "rung_h",
+   "text": "Rung H waits for the lab's table (data/hong_wilson_2015_sensitivity/glomerulus_sensitivity.csv in the shared directory). Without it (d) is said of S and Q only."
+  }
+ ],
+ "outcomes": {
+  "z": "an identity fails",
+  "d": "no rung is kept: at the dendrites a sensitivity per glomerulus adds nothing to the measured gains, at either site",
+  "c": "a rung is kept and megamat's stage error does not fall beyond the bar: a description of the recorded step, and no base",
+  "b": "a candidate that is megamat only",
+  "a": "a candidate that holds: it goes to Tom and Yang with its values listed",
+  "e": "beside: whether the fitted values follow the published order, and whether the terminals already show a sensitivity"
+ },
+ "glomeruli": [
+  "D",
+  "DA2",
+  "DC1",
+  "DC2",
+  "DC3",
+  "DL1",
+  "DL5",
+  "DM1",
+  "DM2",
+  "DM3",
+  "DM4",
+  "DM5",
+  "DM6",
+  "DP1m",
+  "VA2",
+  "VA3",
+  "VA5",
+  "VA6",
+  "VA7l",
+  "VA7m",
+  "VC1",
+  "VC2",
+  "VL2a",
+  "VL2p",
+  "VM2",
+  "VM3",
+  "VM7d",
+  "VM7v"
+ ],
+ "halves": {
+  "half_a": [
+   "2023-06-24/1",
+   "2023-07-19/1",
+   "2023-07-19/2"
+  ],
+  "half_b": [
+   "2023-06-22/2",
+   "2023-06-23/1",
+   "2023-07-28/1",
+   "2023-07-28/2"
+  ]
+ },
+ "folds": [
+  [
+   "pa",
+   "2-but",
+   "1-6ol"
+  ],
+  [
+   "2h",
+   "eb",
+   "ms"
+  ],
+  [
+   "ep",
+   "t2h",
+   "va"
+  ],
+  [
+   "6al",
+   "B-cit",
+   "Lin"
+  ],
+  [
+   "1-8ol",
+   "1-5ol",
+   "aa"
+  ],
+  [
+   "IaA",
+   "benz"
+  ]
+ ],
+ "directions": [
+  [
+   "half_a",
+   "half_b"
+  ],
+  [
+   "half_b",
+   "half_a"
+  ]
+ ],
+ "stage_spreads": {
+  "pn_dendrite": 0.045,
+  "pn_bouton": 0.015,
+  "kc_claw": 0.017,
+  "kc_soma": 0.057
+ },
+ "panel_spreads": {
+  "validation2/validation2/on": 0.038,
+  "mixtures/cmix/on": 0.027,
+  "apl16/apl16/on": 0.051,
+  "apl16/apl16/off": 0.09
+ },
+ "inputs_sha256": {
+  "results/E135_antennal_lobe_dendrites/step1_tables.csv": "db5d233a3f33a4eaad5e555f112367020e9f2be8d6bf43a5aa30107c236e3b11",
+  "results/E135_antennal_lobe_dendrites/step1_fits.json": "ef12442b400273e3e1890c01fe63c792ef1bccd92fe8e1975b13c8068023c3cd",
+  "results/E135_antennal_lobe_dendrites/step1_rungs.csv": "14d910b2aa0d25f0445b03ff5115e681f7eccf662c5e51c9402c7c3327bb648e",
+  "olfsysm preprocessed_hallem/hallem_orn_deltas.csv": "49a4bef1a39ba6cfd9a1356e0593f99878c6c8cf6276d79894a271e9bd9b8895",
+  "olfsysm preprocessed_hallem/hallem_sfr.csv": "59b8da1a3334ebdbb6fa075c0ee6301943ded78a16f60b2cb251fd2fd9bc1ba9",
+  "experiments/E135_lock.json": "e0fae145cf5f28cbe9fc400c5c5ae0126f382d968d72dda16a1505df05aaf43f"
+ },
+ "mixtures_panel": {
+  "allowed": true,
+  "authorized": {
+   "who": "Tom",
+   "when": "2026-12-31 11:29 (hal's terminal; docs/decisions.md)",
+   "words": "yes, he just helped me draw the ROIs. it's my data."
+  },
+  "what": "whether step 3 lists, runs and scores the control / kiwi mixture input (olfsysm's natmix_orn_deltas()). With 'allowed' false no part opens that table; turning it either way changes nothing else in the lock, and step 1's records stand"
+ },
+ "concentrations": [
+  "megamat is at 10^-3 on both sides; Hallem's rates are at 10^-2",
+  "Model ORN input for paa (-3 in data vs -4 in ORN input), -aPine (-2 in data vs -1.5 in ORN input), euc (-2 in data vs -1.75 in ORN input) is within 1 log10 unit of, but not at, the concentration Yang used (allowed by Tom's rule); results involving these odors are approximate."
+ ],
+ "time": "2026-12-31 12:18",
+ "host": "atlas",
+ "previous_lock_sha256": "a7f0c8575f8dca4f8d0d0acfe7cccd68b66de1e3e8a6cdbd65195df2c0fff3b8"
 }
