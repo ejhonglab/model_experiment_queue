@@ -55,10 +55,11 @@ import gc
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
@@ -103,7 +104,8 @@ SEED = 208
 SITE_K, SITE_P = 'pnkc', 'ornpn'
 APL_SITES: Tuple[str, ...] = M.SITES
 S_MAX = M.S_MAX                                         # ln 4: a quarter to four times
-ENTERS: Tuple[str, ...] = ('wiring', 'pn', 'apl')
+ENTERS: Tuple[str, ...] = ('wiring', 'pn', 'apl', 'map', 'breadth')
+UPSTREAM: Tuple[str, ...] = ('wiring', 'pn')            # what the KCs receive with APL off
 
 
 @dataclass
@@ -133,14 +135,17 @@ class Site:
     Attributes:
         name: ASCII letters and digits (it goes into labels and file names).
         words: what one parameter is, in plain English.
-        enters: 'wiring' (the claw x bouton matrix), 'pn' (the table of PN rates) or 'apl' (E190's weights to or from APL).
+        enters: 'wiring' (the claw x bouton matrix), 'pn' (the table of PN rates), 'apl' (E190's weights to or from APL),
+            'map' (the settings of the form's map from APL's activity to its inhibition) or 'breadth' (the breadth
+            weighting of the APL->KC weights).
         params: the parameters' names, one gain a glomerulus for a site `by_glomerulus`; their number is the site's.
         link: 'factor' (a parameter multiplies, its coordinate the natural log, 1 where nothing is changed) or 'value' (the
             coordinate itself, 0 where nothing is changed).
         bounds: the coordinate's range, 0 inside it.
         doses: the values of its map reads, one or two of them.
         by_glomerulus: whether the deals to other glomeruli move its parameters.
-        apply: 'wiring': (W, values by parameter) -> W; 'pn': (ALTerms, values by parameter, stage) -> None; 'apl': None.
+        apply: 'wiring': (W, values by parameter) -> W; 'pn': (ALTerms, values by parameter, stage) -> None; 'map':
+            (`map_settings`, values) -> settings; 'breadth': (Breadth, values) -> Breadth; 'apl': None.
         multiplier: (coordinates by parameter) -> the free step's multiplier that gives E190's dose, ValueError where it
             has none; None: the free step is taken as solved.
     """
@@ -200,6 +205,24 @@ def _apply_ornpn(terms: ALTerms, values: Mapping[str, float], stage) -> None:
     terms.gains.update({g: v for g, v in values.items() if g in set(stage.glomeruli)})
 
 
+def _apply_mapn(settings: Mapping[str, float], values: Mapping[str, float]) -> dict:
+    return dict(settings, n=float(settings['n']) * float(values.get('n', 1.0)))
+
+
+def _apply_mapcap(settings: Mapping[str, float], values: Mapping[str, float]) -> dict:
+    v = float(values.get('invceiling', 0.0))
+    inv = 1.0 / float(settings['ceiling']) + v
+    return dict(settings) if v == 0.0 else dict(settings, ceiling=1.0 / inv if inv != 0.0 else float('inf'))
+
+
+def _apply_mapthr(settings: Mapping[str, float], values: Mapping[str, float]) -> dict:
+    return dict(settings, thr=float(settings['thr']) + float(values.get('thr', 0.0)))
+
+
+def _apply_breadthk(breadth: 'Breadth', values: Mapping[str, float]) -> 'Breadth':
+    return replace(breadth, exponent=float(breadth.exponent) + float(values.get('k', 0.0)))
+
+
 def _register_sites() -> None:
     register_site(Site(SITE_K, "one factor per glomerulus on the PN->KC weights of every claw fed by that glomerulus's "
                        'boutons', 'wiring', free_glomeruli, apply=lambda W, v: scale_wiring(W, v),
@@ -210,6 +233,18 @@ def _register_sites() -> None:
     for s in APL_SITES:
         register_site(Site(s, f"E190's site {s}: one factor per glomerulus on the weights to or from APL there", 'apl',
                            free_glomeruli, doses=(M.MAP_DOSE,), multiplier=lambda c, s=s: apl_multiplier(s, c)))
+    one = "of the map from APL's activity to its inhibition"
+    register_site(Site('mapn', f"the power {one}, a factor on the form's own", 'map', lambda: ['n'], by_glomerulus=False,
+                       apply=_apply_mapn))
+    register_site(Site('mapcap', f"1 over the ceiling {one} (in units of its reference), added to the form's own; 0: none",
+                       'map', lambda: ['invceiling'], link='value', bounds=(0.0, 0.9), doses=(0.25,), by_glomerulus=False,
+                       apply=_apply_mapcap))
+    register_site(Site('mapthr', f"the threshold {one} (in units of its reference), added to the form's own", 'map',
+                       lambda: ['thr'], link='value', bounds=(0.0, 0.9), doses=(0.25,), by_glomerulus=False,
+                       apply=_apply_mapthr))
+    register_site(Site('breadthk', "the exponent of the breadth weighting of the APL->KC weights, added to the base's",
+                       'breadth', lambda: ['k'], link='value', bounds=(-2.0, 2.0), doses=(0.5, -0.5), by_glomerulus=False,
+                       apply=_apply_breadthk))
 
 
 # ---------------------------------------------------------------------------
@@ -222,41 +257,167 @@ MAP_WORDS: Dict[str, str] = {'P2': 'the power 2', 'P4': 'the power 4', 'H': 'a r
 MAP_WHERE: Dict[str, str] = {'c': 'at the claws', 'b': 'at the boutons', 'cb': 'at the claws and the boutons'}
 
 
+LIN_ARMS: Tuple[str, ...] = tuple(f'{N.LIN}-{x}' for x in N.SITES)
+BASE_NAME_RE = re.compile(r'[a-z][a-z0-9]{0,11}')
+FORM_RE = re.compile(rf'{FITTED}({BASE_NAME_RE.pattern})?(L0|G|ZQ4)?(?:-(.+))?')
+
+
+def arm_parts(arm: str) -> Tuple[str, str]:
+    """(map, where) of an arm: E191's (its gated settings too, e.g. 'P1p5-cb', 'S4-c'), or the curve at its linear setting
+    at any site ('LIN-c'), from which a fit moves the map's settings; (N.LINEAR, '') for a base."""
+    if arm in LIN_ARMS:
+        return N.LIN, arm.partition('-')[2]
+    m, where = N.parse_arm(arm)
+    if m.startswith(N.FROZEN):
+        raise ValueError(f'{arm}: a frozen curve is not a form here')
+    return m, where
+
+
 @dataclass(frozen=True)
 class Form:
     """A form of APL at the fitted model: its units (APL_UNITS) and its map from APL's activity to its inhibition
-    (E191's arms, or its linear base), in any combination. Its name: 'A1', 'A1L0', 'A1-P4-c', 'A1G-D-cb'."""
+    (`arm_parts`), in any combination, on the base or on one of the changed bases that the lock's design names (`base`,
+    lower case). Its name: 'A1', 'A1L0', 'A1-P4-c', 'A1G-D-cb', 'A1weak-LIN-cb'."""
     units: str = ''
     arm: str = N.LINEAR
+    base: str = ''
 
     def __post_init__(self):
-        if self.units not in APL_UNITS or (self.arm != N.LINEAR and self.arm not in N.ARMS):
+        if self.units not in APL_UNITS or (self.base and not BASE_NAME_RE.fullmatch(self.base)):
             raise ValueError(f'{self}')
+        arm_parts(self.arm)
+
+    @property
+    def map(self) -> str:
+        return arm_parts(self.arm)[0]
+
+    @property
+    def where(self) -> str:
+        return arm_parts(self.arm)[1]
 
     @property
     def name(self) -> str:
-        return f'{FITTED}{self.units}' + ('' if self.arm == N.LINEAR else f'-{self.arm}')
+        return f'{FITTED}{self.base}{self.units}' + ('' if self.arm == N.LINEAR else f'-{self.arm}')
+
+    @property
+    def linear(self) -> str:
+        """The same units on the same base with no map: its name."""
+        return Form(self.units, base=self.base).name
+
+    @property
+    def settings(self) -> Optional[Dict[str, float]]:
+        """The map's own power, ceiling and threshold (in units of the reference); None where it is no curve."""
+        if self.map == N.LIN:
+            return dict(n=1.0, ceiling=float('inf'), thr=0.0)
+        c = N.ALL_CURVES.get(self.map)
+        return None if c is None else {k: float(c[k]) for k in ('n', 'ceiling', 'thr')}
 
     @property
     def words(self) -> str:
-        m, s = N.parse_arm(self.arm)
-        return APL_UNITS[self.units] + (', linear' if m == N.LINEAR else f', {MAP_WORDS[m]} {MAP_WHERE[s]}')
+        m, c = self.map, self.settings
+        text = ', linear' if m == N.LINEAR else f', {MAP_WORDS[m]} {MAP_WHERE[self.where]}' if m in MAP_WORDS else \
+            f", a map of power {c['n']:g}, ceiling {c['ceiling']:.3g} and threshold {c['thr']:g} {MAP_WHERE[self.where]}"
+        return APL_UNITS[self.units] + text + (f', on the changed base {self.base}' if self.base else '')
 
     @property
     def reference_form(self) -> Optional[str]:
         """The form whose base sets a curve's reference: the same units, linear; None where the map needs none."""
-        return Form(self.units).name if self.arm in N.CURVE_ARMS else None
+        return None if self.settings is None else self.linear
 
 
 def form_of(name: str) -> Form:
     """The form of its name (ValueError for a name that is none)."""
-    head, _, arm = str(name).partition('-')
-    if not head.startswith(FITTED):
+    m = FORM_RE.fullmatch(str(name))
+    if m is None:
         raise ValueError(f'{name!r}: not a form at the fitted model')
-    f = Form(head[len(FITTED):], arm or N.LINEAR)
+    f = Form(m[2] or '', m[3] or N.LINEAR, m[1] or '')
     if f.name != name:
         raise ValueError(f'{name!r}')
     return f
+
+
+def base_form(form: str) -> str:
+    """The form whose base reads serve as a form's: its own, but the units' linear one for a map at its linear setting,
+    where olfsysm's curve returns APL's potential exactly (E191's identities linF, linL0 and linZQ4)."""
+    f = form_of(form)
+    return f.linear if f.map == N.LIN else form
+
+
+# ---------------------------------------------------------------------------
+# the breadth weighting, and the changes of the base that a lock may name
+
+LOBES: Dict[str, str] = {
+    'family': "the family's antennal lobe: the bouton base with APL off (what every fit so far has)",
+    'fittedpn': "the bouton base with the fitted model's PN normalization alone, at the base's threshold, APL off",
+    'fitted': "the fitted model itself: its own saved run on the panel's input with APL off, at its own threshold"}
+BREADTH_PANELS: Tuple[str, ...] = (APL16, PANEL, V2)
+
+
+@dataclass(frozen=True)
+class Breadth:
+    """The breadth weighting of the APL->KC weights: each KC's spike count with APL off, summed over a panel's odors at an
+    antennal lobe (`LOBES`), less the odors `without` (abbreviations, at any concentration), to the power `exponent` (0:
+    no weighting). The defaults are the present fits'."""
+    lobe: str = 'family'
+    panel: str = APL16
+    without: Tuple[str, ...] = ()
+    exponent: float = 2.0
+
+    def __post_init__(self):
+        object.__setattr__(self, 'without', tuple(sorted(str(o) for o in self.without)))
+        if self.lobe not in LOBES or self.panel not in BREADTH_PANELS or not float(self.exponent) >= 0.0:
+            raise ValueError(f'{self}')
+
+    @property
+    def is_family(self) -> bool:
+        """Whether its counts are the family's own (every odor of the APL16 input, the family's antennal lobe)."""
+        return self.lobe == 'family' and self.panel == APL16 and not self.without
+
+
+@dataclass(frozen=True)
+class BaseChange:
+    """What a changed base has beside the fitted model: `kws` (model kwargs over the fitted model's, e.g. pn_inhadd and
+    pn_inhsc), `breadth` (None: the family's weights as they are), `fold_breadth` (whether an odor fold's reads take the
+    breadth without the fold's odors), `coords` (fixed coordinates by site and parameter)."""
+    kws: Mapping[str, float] = field(default_factory=dict)
+    breadth: Optional[Breadth] = None
+    fold_breadth: bool = False
+    coords: Mapping[str, Mapping[str, float]] = field(default_factory=dict)
+
+
+NO_CHANGE = BaseChange()
+
+
+def base_change(spec: Mapping, fold_odors: Optional[Sequence[str]] = None) -> BaseChange:
+    """A changed base as the design writes it: {'words', 'kws', 'breadth': Breadth's fields, 'fold_breadth', 'coords'},
+    each optional but the words; in a fold's read with `fold_breadth`, its breadth without the fold's odors too."""
+    d = dict(spec)
+    if not str(d.pop('words', '')).strip():
+        raise ValueError(f'a changed base needs its words: {spec}')
+    br = d.pop('breadth', None)
+    ch = BaseChange(breadth=None if br is None else Breadth(**dict(br, without=tuple(br.get('without') or ()))), **d)
+    bad = [k for k, v in ch.kws.items() if k.startswith('_') or k == 'pn_rates' or not isinstance(v, (int, float, bool))]
+    if bad:
+        raise ValueError(f'a changed base sets numbers or switches of the model alone, not {bad}')
+    for site, co in ch.coords.items():
+        lo, hi = SITES[site].bounds
+        if SITES[site].enters == 'map':
+            raise ValueError(f"a changed base: {site} is the form's to set (its name, or a fit's site)")
+        if set(co) - {str(p) for p in SITES[site].params()} or not all(lo <= float(v) <= hi for v in co.values()):
+            raise ValueError(f'a changed base: {site} {co}')
+    if ch.fold_breadth and fold_odors is not None:
+        b = ch.breadth or Breadth()
+        ch = replace(ch, breadth=replace(b, without=b.without + tuple(fold_odors)))
+    return ch
+
+
+def change_of(design: Mapping, form: str, fold: Optional[int] = None, folds: Optional[Sequence[Sequence[str]]] = None
+              ) -> BaseChange:
+    """The base's changes in a form under a design (`NO_CHANGE` for the fitted model itself)."""
+    b = form_of(form).base
+    if not b:
+        return NO_CHANGE
+    return base_change(design['bases'][b], None if fold is None else folds[int(fold)])
 
 
 # ---------------------------------------------------------------------------
@@ -319,6 +480,19 @@ CHOICES: Tuple[dict, ...] = (
     dict(id='base_of_a_form', point='what a fit inside a form is compared with',
          chosen=("on megamat its form's own base (the same APL without the gains), with the change from the fitted model "
                  'beside; on the held-out panels the fitted model')),
+    dict(id='map_settings', point="a map's settings as a fit's parameters",
+         chosen=("one-parameter sites: 'mapn' (the power, a factor on the form's own), 'mapcap' (1 over the ceiling, added) "
+                 "and 'mapthr' (the threshold, added), both in units of the reference; from the linear setting ('A1-LIN-cb') "
+                 "they start at the fitted model exactly. The reference stays E191's (the mean APL potential of the form's "
+                 'linear base), and the gain map has no setting beside the APL scale that the hold sets')),
+    dict(id='breadth_fitted', point="the breadth 'at the fitted model's antennal lobe'",
+         chosen=("both readings can be named: 'fittedpn', the family's bouton base with the fitted model's PN normalization "
+                 "alone (its threshold kept, no KC-KC inhibition; one simulation a wiring), and 'fitted', the fitted model's "
+                 'own saved APL-off run (its held threshold too: about 37 spikes a KC on the hemibrain\'s wiring against the '
+                 "family's 7, so the 1 added to every count weighs less)")),
+    dict(id='breadth_folds', point="an odor fold with the breadth taken without the fold's odors",
+         chosen=("the fold's fall is from a base read with the same breadth; the map and the first step stay those of the "
+                 'breadth over every odor')),
     dict(id='outcome_order', point="'the first of (z), (d), (c), (b), (a) that applies' with several fits",
          chosen=('(c) when no fit that falls where fitted holds on T; (b) when one holds on T and none passes every '
                  'test; (a) when one passes every test')),
@@ -472,13 +646,79 @@ def pn_table(stage, values: Optional[Mapping[str, Mapping[str, float]]] = None) 
                      sites=sorted(values), values={s: dict(v) for s, v in values.items()})
 
 
-_STAGES: Dict[Tuple[str, str], tuple] = {}
+def fittedpn_counts(wiring: str) -> pd.DataFrame:
+    """E161's `on_hand_counts` with the fitted model's PN normalization: the bouton base at its own parameters, APL off, on
+    the odors on hand (KCs x stimulus keys, spike counts); one simulation a wiring, cached in breadth/."""
+    path = _sub('breadth') / f'{wiring}_fittedpn_off_spike_counts.parquet'
+    if path.exists():
+        return pd.read_parquet(path)
+    from pyolfsysm import mb_model
+    E161 = M._e161()
+    init, kws, _ = E161._base(wiring)
+    sim, _ = mb_model.make_fixed_param_kc_simulator(E161.on_hand()[0], initial_params=init,
+                                                    **dict(kws, **M._e171().base_kws(FITTED, wiring, PANEL)))
+    counts = sim(dict(init, **E161.APL_OFF))[1].astype(float)
+    counts.columns = pd.Index(E161._stim_columns(counts), name='stimulus')
+    _put_parquet(counts, path)
+    return counts
+
+
+def breadth_counts(breadth: Breadth, wiring: str) -> Tuple[pd.DataFrame, List[str]]:
+    """(KCs x stimuli, spike counts with APL off; each stimulus's abbreviation) behind a breadth (`LOBES`): E161's run of
+    the bouton base on the odors on hand (whose APL16 columns give the family's breadth exactly), the same with the fitted
+    model's PN normalization, or the fitted model's own saved run on the panel."""
+    if breadth.lobe != 'fitted':
+        E161 = M._e161()
+        counts, st = E161.on_hand_counts(wiring) if breadth.lobe == 'family' else fittedpn_counts(wiring), E161.on_hand()[1]
+        st = st[[breadth.panel in str(i).split('+') for i in st['inputs']]]
+        return counts[list(st['key'])], [str(a) for a in st['abbrev']]
+    counts = start_of(wiring, breadth.panel)[1].conditions['off']['spike_counts']
+    return counts, [str(H.odor_abbrev(str(c[-1] if isinstance(c, tuple) else c))) for c in counts.columns]
+
+
+def breadth_series(breadth: Breadth, wiring: str) -> pd.Series:
+    """Each KC's breadth, by KC id: the family's own series where it is the family's, else the sum over the kept odors."""
+    from experiments import E83_cross_wiring_fit as E83
+    fam = E83.wiring_parts(wiring)['breadth']
+    if breadth.is_family:
+        return fam
+    counts, abbrevs = breadth_counts(breadth, wiring)
+    keep = [i for i, a in enumerate(abbrevs) if a not in breadth.without]
+    if not keep:
+        raise ValueError(f'{breadth}: no odor left')
+    out = M._e161().breadth_over(counts.iloc[:, keep].astype(float))
+    if len(out) != len(fam) or set(out.index) != set(fam.index):
+        raise RuntimeError(f"{breadth} on {wiring}: other KCs than the family's")
+    return out.reindex(fam.index)
+
+
+def apl_weights(wiring: str, gains: Mapping[str, Mapping[str, float]], breadth: Optional[Breadth] = None):
+    """The four unscaled APL weights of a read: E190's `point_weights` of the 'apl' sites' log-gains; with a `breadth`
+    the same (E183's `arm_weights` of one raw part a site) on APL->KC weights with that breadth weighting (E161's
+    `weighted`). Returns (weights, base weights, the wiring's claw x bouton matrix, the factors' record)."""
+    prof = {x: pd.Series(v, dtype=float) for x, v in gains.items()}
+    if breadth is None:
+        return M.point_weights(FITTED, wiring, prof)
+    from experiments import E83_cross_wiring_fit as E83
+    E183 = M._e183()
+    bw, W = E183.base_weights(FITTED, wiring)
+    bw = dict(bw, wAPLKC_unscaled=M._e161().weighted(E83.wiring_parts(wiring)['wnorm']['wAPLKC'],
+                                                     breadth_series(breadth, wiring), breadth.exponent))
+    sites = [x for x in APL_SITES if x in prof]
+    if not sites:
+        return {c: bw[c] for c in E183.CELLS}, bw, W, dict(parts=[], cells=[])
+    w, rec = E183.arm_weights(E183.ArmSpec('E190', FITTED, tuple(E183.Part(x, x, 'raw') for x in sites), 'E190'), bw, W,
+                              prof)
+    return w, bw, W, rec
+
+
+_STAGES: Dict[tuple, tuple] = {}
 
 
 def fitted_stage(wiring: str, panel: str, params: Mapping[str, float], kws: Mapping):
     """The fitted model's PN stage on a wiring and an input as E135's port (E204's `base_stage` of a build of the model,
     which checks the port against olfsysm's own layers); cached in the process. Returns (stage, record)."""
-    key = (wiring, panel)
+    key = (wiring, panel, json.dumps(_js(dict(kws)), sort_keys=True))
     if key not in _STAGES:
         built = _e163().build_model(wiring, panel, dict(params), kws=dict(kws))
         _STAGES[key] = _e204().base_stage(built)
@@ -529,10 +769,10 @@ def set_form_units(built, form: Form, wiring: str, W: pd.DataFrame):
 def form_reference(form: Form, wiring: str, panel: str) -> Optional[float]:
     """A curve's reference (E191's rule: the mean of the base's APL potential over units, megamat's odors and the
     response window, APL on): of the fitted model's own run under one APL (E191's `reference`), of this experiment's base
-    read of the same units, linear, in a local form. None where the map needs none."""
+    read of the same units, linear, in a local form or on a changed base. None where the map needs none."""
     if form.reference_form is None:
         return None
-    if not form.units:
+    if form.reference_form == FITTED:
         return N.reference(FITTED, wiring, panel)
     run = base_run(form.reference_form, wiring, panel)
     if run is None:
@@ -542,15 +782,49 @@ def form_reference(form: Form, wiring: str, panel: str) -> Optional[float]:
     return N.reference_of(apl, own)
 
 
+def map_settings(form: Form, values: Optional[Mapping[str, Mapping[str, float]]] = None) -> Optional[Dict[str, float]]:
+    """A curve's power, ceiling and threshold: the form's own with the 'map' sites' changes (`values`: site -> values by
+    parameter); None for a form that is no curve. ValueError outside what olfsysm's curve takes."""
+    c = form.settings
+    for site, v in (values or {}).items():
+        if c is None:
+            raise ValueError(f'{form.name}: {site} sets a curve, and this form has none')
+        c = SITES[site].apply(c, v)
+    if c is not None and not (c['n'] > 0.0 and c['ceiling'] > 1.0 and 0.0 <= c['thr'] < 1.0):
+        raise ValueError(f'{form.name}: {c} is not a curve')
+    return c
+
+
+def set_map(built, form: Form, ref: Optional[float], settings: Optional[Mapping[str, float]]) -> dict:
+    """The form's map set on a build before its simulations: E191's `apply_arm` for its arms as they are, else the same
+    curve option at `settings`. Returns the record that E191's `check_form` holds the run to."""
+    if form.map != N.LIN and settings == form.settings:
+        return N.apply_arm(built, form.arm, ref)
+    N.require_option()
+    from pyolfsysm.mb_model import set_apl_curve_params
+    mp = built.vars()[0]
+    if ref is None:
+        raise ValueError(f'{form.name}: a curve needs its reference')
+    if 'b' in form.where and not bool(mp.pn.preset_wAPLPN):
+        raise RuntimeError(f"{form.name}: a curve at the boutons needs the boutons' APL weights")
+    p = {k: True for k in N.CURVE_SWITCHES[form.where]}
+    p.update(apl_curve_ref=float(ref), apl_curve_n=float(settings['n']), apl_curve_thr=float(settings['thr']))
+    if np.isfinite(settings['ceiling']):
+        p['apl_curve_ceiling'] = float(settings['ceiling'])
+    set_apl_curve_params(mp, p)
+    return dict(arm=form.arm, **p)
+
+
 def hold_and_run(form: Form, wiring: str, panel: str, coords: Mapping[str, Mapping[str, float]], label: str,
-                 own_table: bool = False, same_gains=None) -> dict:
+                 own_table: bool = False, same_gains=None, change: BaseChange = NO_CHANGE) -> dict:
     """A read, as E191's `hold_and_run_arm` at the fitted model, with any set of sites in any form of APL: the fitted
     model from its own saved run on the panel (`start_of`), built by E163's `build_model` with E171's kwargs of the fitted
     model, the claw x bouton matrix changed by the 'wiring' sites and one table of PN rates by the 'pn' sites
-    (`pn_table`, through `pn_rates`); the four unscaled APL weights (E190's `point_weights` of the 'apl' sites' gains)
-    set in place; the form's units and map; both response counts of the start run held; both conditions run with every
-    stage saved, which must give the hold's outputs exactly. A site named in `coords` is taken through its path even with
-    nothing changed (the identities).
+    (`pn_table`, through `pn_rates`); the four unscaled APL weights (`apl_weights` of the 'apl' sites' gains and, where
+    the base or a 'breadth' site changes it, the breadth weighting) set in place; the form's units and its map at its
+    settings (`map_settings`); both response counts of the start run held; both conditions run with every stage saved,
+    which must give the hold's outputs exactly. A site named in `coords` is taken through its path even with nothing
+    changed (the identities). `change`: what a changed base has beside the fitted model.
 
     With a table (or `own_table`: the stage's own) the run's PN rates must be the table's (E135's `run_pn_check`). In a
     local form APL acts on nothing when it is off: the APL-off run must equal the start's where nothing upstream of APL
@@ -558,22 +832,30 @@ def hold_and_run(form: Form, wiring: str, panel: str, coords: Mapping[str, Mappi
 
     Returns E190's dict (out, hold, params, params_off, targets, read_targets, built, start_run, start_params, thresholds,
     build, apl_off, potentials, seconds, peak_rss_gb, weights, base_weights, W, factor_record) with 'form', 'pn' (the
-    table's record), 'pn_table' and 'coords'."""
+    table's record), 'pn_table', 'coords' (the base's fixed ones included), 'breadth' (the `Breadth`, None for the family's
+    weights as they are) and 'breadth_series'."""
     from experiments import E134_population_baseline as B
     from kcq import stage_readings as R
     E135, E161, E171, E187 = _e135(), M._e161(), M._e171(), M._e187()
+    if set(coords) & set(change.coords):
+        raise ValueError(f'{label}: {sorted(set(coords) & set(change.coords))} are fixed in the base')
+    coords = {**change.coords, **coords}
     by = {e: {s: dict(v) for s, v in coords.items() if SITES[s].enters == e} for e in ENTERS}
+    settings = map_settings(form, {s: SITES[s].values(v) for s, v in by['map'].items()})
+    breadth = change.breadth or (Breadth() if by['breadth'] else None)
+    for s, v in by['breadth'].items():
+        breadth = SITES[s].apply(breadth, SITES[s].values(v))
     t0 = time.time()
     p0, start = start_of(wiring, panel)
     orn = panel_orn(panel)
     with M._family_module() as F:
         read_targets = F.read_targets(wiring, panel, orn.shape[1], R.require_lock())
-    kws = dict(E171.base_kws(FITTED, wiring, panel) or {})
+    kws = dict(E171.base_kws(FITTED, wiring, panel) or {}, **change.kws)
     t_off, t_on = E161.family_counts(start)
     size = int(start.conditions['on']['responses'].size)
     targets = (t_off, t_on, t_off / size, t_on / size)
 
-    w, bw, W0, frec = M.point_weights(FITTED, wiring, {s: pd.Series(v, dtype=float) for s, v in by['apl'].items()})
+    w, bw, W0, frec = apl_weights(wiring, by['apl'], breadth)
     W = W0
     for s, v in by['wiring'].items():
         W = SITES[s].apply(W, SITES[s].values(v))
@@ -588,15 +870,16 @@ def hold_and_run(form: Form, wiring: str, panel: str, coords: Mapping[str, Mappi
     built.info.update(base=FITTED)
     reader, build = set_form_units(built, form, wiring, W0)
     ref = form_reference(form, wiring, panel)
-    frm = N.apply_arm(built, form.arm, ref)
+    frm = set_map(built, form, ref, settings)
     if not form.units:
-        reader = N.one_apl_reader(form.arm, built.vars()[0])
-    hd = N.hold(built, p0, targets[:2], size, label, form.arm != N.LINEAR and N.is_gain(form.arm))
+        reader = N.one_apl_reader(N.arm_name('P2', form.where) if form.map == N.LIN else form.arm, built.vars()[0])
+    hd = N.hold(built, p0, targets[:2], size, label, form.map == N.GAIN)
     if int(hd['on'][0].size) != size:
         raise RuntimeError(f"{label}: {hd['on'][0].size} entries, the saved run {size}")
     off = None
     if form.units:
-        off = apl_off_against(hd, same_gains, label) if by['wiring'] or by['pn'] else M._e162().apl_off_check(hd, start)
+        off = apl_off_against(hd, same_gains, label) if change.kws or any(by[e] for e in UPSTREAM) else \
+            M._e162().apl_off_check(hd, start)
     p, poff = dict(hd['params']), dict(hd['params_off'])
     AU.RECORDS.clear()
     out = B.run_stages(B.Point(panel, 'held', wiring), built, p, poff, claw_reader=reader)
@@ -617,7 +900,9 @@ def hold_and_run(form: Form, wiring: str, panel: str, coords: Mapping[str, Mappi
     rv = built.vars()[1]
     return dict(out=out, hold=hd, params=p, params_off=poff, targets=targets, read_targets=read_targets, built=built,
                 start_run=start, start_params=p0, thresholds=np.asarray(rv.kc.thr, dtype=float).ravel(), build=build,
-                apl_off=off, potentials=pot, form=dict(frm, name=form.name, units=form.units or 'one', reference=ref),
+                apl_off=off, potentials=pot, form=dict(frm, name=form.name, units=form.units or 'one', base=form.base,
+                                                       reference=ref, settings=settings),
+                breadth=breadth, breadth_series=None if breadth is None else breadth_series(breadth, wiring),
                 weights=w, base_weights=bw, W=W, factor_record=frec, pn=pn_rec, pn_table=table,
                 coords={s: dict(v) for s, v in coords.items()}, seconds=round(time.time() - t0, 1),
                 peak_rss_gb=E187._peak_rss_gb())
@@ -720,9 +1005,9 @@ def map_rows(site: str, step: str, form: str = FITTED, write: bool = True) -> Li
 
 def base_rows(form: str, step: str, wirings: Sequence[str], panel: str = PANEL, own: bool = True, half: str = 'fit'
               ) -> List[dict]:
-    """The base reads that a form's reads need and that are not saved: the form's own (`own`) and, for a curve in a local
-    form, the same units' linear one, which sets the curve's reference."""
-    need = [f for f in (form_of(form).reference_form if form_of(form).units else None, form if own else None) if f]
+    """The base reads that a form's reads need and that are not saved: the form's own (`own`) and, for a curve, the same
+    units' linear one on the same base, which sets the curve's reference."""
+    need = [f for f in (form_of(form).reference_form, base_form(form) if own else None) if f]
     return [_row('base', step, f, BASE_LABEL, w, {}, panel=panel, half=half)
             for f in dict.fromkeys(need) for w in base_missing(f, wirings, panel)]
 
@@ -806,47 +1091,64 @@ def row_open(row: Mapping, design: Mapping) -> Tuple[bool, str]:
 
 
 def row_waits(row: Mapping) -> str:
-    """What a listed read waits for: a curve in a local form needs its reference, its units' linear base on the wiring
-    and panel ('' where it waits for nothing)."""
+    """What a listed read waits for: a curve needs its reference, its units' linear base on the wiring and panel ('' where
+    it waits for nothing)."""
     f = form_of(str(row['form']))
-    if not f.units or f.reference_form is None or \
-            not base_missing(f.reference_form, [str(row['wiring'])], str(row['panel'])):
+    if f.reference_form is None or not base_missing(f.reference_form, [str(row['wiring'])], str(row['panel'])):
         return ''
     return f"{f.reference_form}'s base"
 
 
 def design_of(lock: Mapping) -> dict:
     """The design in force: the lock's 'design' with each amendment's 'design_changes' over it in order: 'sites_off'
-    (the sites taken out) and 'read_cap' replaced, 'cells' and 'steps' added to."""
+    (the sites taken out) and 'read_cap' replaced, 'bases', 'cells' and 'steps' added to."""
     d = json.loads(json.dumps(lock['design']))
     for a in M.amendments_of(lock):
         ch = a.get('design_changes') or {}
-        bad = set(ch) - {'sites_off', 'read_cap', 'cells', 'steps'}
+        bad = set(ch) - {'sites_off', 'read_cap', 'bases', 'cells', 'steps'}
         if bad:
             raise ValueError(f'an amendment changes {sorted(bad)}')
         for k in ('sites_off', 'read_cap'):
             if k in ch:
                 d[k] = ch[k]
-        if set(ch.get('cells') or {}) & set(d['cells']) or \
+        if set(ch.get('cells') or {}) & set(d['cells']) or set(ch.get('bases') or {}) & set(d.get('bases') or {}) or \
                 {str(s['id']) for s in ch.get('steps') or []} & {str(s['id']) for s in d['steps']}:
-            raise ValueError('an amendment adds cells and steps, and changes none')
+            raise ValueError('an amendment adds bases, cells and steps, and changes none')
+        d['bases'] = dict(d.get('bases') or {}, **(ch.get('bases') or {}))
         d['cells'].update(ch.get('cells') or {})
         d['steps'] += ch.get('steps') or []
     return check_design(d)
 
 
+def check_sites_in(sites: Sequence[str], form: str, design: Mapping) -> None:
+    """ValueError unless a form takes the sites over their whole range: a map's settings a curve that stays one, the
+    breadth's exponent at least 0, and no site that the form's base fixes."""
+    f, ch = form_of(form), change_of(design, form)
+    if set(sites) & set(ch.coords):
+        raise ValueError(f'{form}: {sorted(set(sites) & set(ch.coords))} are fixed in its base')
+    for x in list(sites) + list(ch.coords):
+        S = SITES[x]
+        for c in S.bounds if S.enters in ('map', 'breadth') else ():
+            v = S.values({p: c for p in S.params()})
+            map_settings(f, {x: v}) if S.enters == 'map' else S.apply(ch.breadth or Breadth(), v)
+
+
 def check_design(design: Mapping) -> dict:
-    """The design, checked against the code (ValueError): registered sites, cells of them with at least one site by
-    glomerulus (the deals' control), forms that exist, step kinds with what each needs, gates on earlier steps, panels
-    and budgets."""
+    """The design, checked against the code (ValueError): registered sites, cells of them, changed bases and forms that
+    exist, sites that their forms take, step kinds with what each needs, gates on earlier steps, panels and budgets."""
     d = dict(design)
+    for b, spec in (d.get('bases') or {}).items():
+        if not BASE_NAME_RE.fullmatch(b):
+            raise ValueError(f'the changed base {b!r}: lower-case letters and digits')
+        try:
+            base_change(spec)
+        except (TypeError, KeyError) as e:
+            raise ValueError(f'the changed base {b}: {e}') from e
     if set(d.get('sites_off') or ()) - set(SITES):
         raise ValueError(f"sites_off {d['sites_off']}: the sites are {sorted(SITES)}")
     for c, sites in d['cells'].items():
         if set(sites) - set(SITES) or len(set(sites)) != len(sites) or not sites:
             raise ValueError(f'cell {c}: {sites}')
-        if not any(SITES[s].by_glomerulus for s in sites):
-            raise ValueError(f'cell {c}: no site by glomerulus, so no deal of its gains to other glomeruli is defined')
         _name(c)
     seen: Dict[str, dict] = {}
     for s in d['steps']:
@@ -858,8 +1160,14 @@ def check_design(design: Mapping) -> dict:
         for f in s.get('fits') or []:
             if f['cell'] not in d['cells']:
                 raise ValueError(f"step {i}: the cell {f['cell']}")
-        for f in [x.get('form', FITTED) for x in s.get('fits') or []] + list(s.get('forms') or []):
-            form_of(f)
+        for f in [x.get('form', FITTED) for x in s.get('fits') or []] + list(s.get('forms') or []) + \
+                [s.get('form', FITTED)]:
+            if form_of(f).base and form_of(f).base not in (d.get('bases') or {}):
+                raise ValueError(f'step {i}: {f} is on a base that the design does not name')
+        for f in s.get('fits') or []:
+            check_sites_in(d['cells'][f['cell']], f.get('form', FITTED), d)
+        if kind == 'maps':
+            check_sites_in([x for x in s.get('sites') or () if x in SITES], s.get('form', FITTED), d)
         known = set(SITES) | ({'own'} if kind == 'identities' else set())
         if set(s.get('sites') or ()) - known or set(s.get('panels') or ()) - set(PANELS):
             raise ValueError(f'step {i}: {s}')
@@ -870,6 +1178,9 @@ def check_design(design: Mapping) -> dict:
         of = [str(x) for x in (s['of'] if isinstance(s.get('of'), list) else [s['of']] if 'of' in s else [])]
         if any(seen.get(o, {}).get('kind') != 'fits' for o in of):
             raise ValueError(f'step {i}: of {of}, which are not earlier fits')
+        for c in {f['cell'] for o in of for f in seen[o]['fits']} if kind == 'cross' else ():
+            for f in s['forms']:
+                check_sites_in(d['cells'][c], f, d)
         seen[i] = s
     for s in d['steps']:
         if s['kind'] == 'fits' and str(s['tests']) not in seen:
@@ -951,6 +1262,18 @@ def standing_bars() -> dict:
                 panels={Q.key_name(k): v for k, v in N.PANEL_HOLD_BARS.items()}, kiwi=Q.KIWI_SPREAD)
 
 
+def form_records(design: Mapping) -> Dict[str, dict]:
+    """Every form that a design's steps name, in words, with its map's settings (a ceiling of None: none)."""
+    fs = [x for s in design['steps'] for x in [f.get('form', FITTED) for f in s.get('fits') or []] +
+          list(s.get('forms') or []) + [s.get('form', FITTED)]]
+
+    def one(f):
+        c = f.settings
+        return dict(words=f.words, map=None if c is None else dict(c, ceiling=c['ceiling'] if np.isfinite(c['ceiling'])
+                                                                   else None))
+    return {f: one(form_of(f)) for f in dict.fromkeys(fs)}
+
+
 def site_records(design: Mapping) -> Dict[str, dict]:
     """The registry's record of every site that a design's cells and steps name."""
     used = {s for c in design['cells'].values() for s in c} | {x for s in design['steps'] for x in s.get('sites') or []}
@@ -972,7 +1295,7 @@ def lock_contents(design: Mapping, status: str = 'draft') -> dict:
         wirings=dict(fit=list(FIT_WIRINGS), S=list(S_WIRINGS), T=list(T_WIRINGS)),
         loss=("E136's megamat stage error on strength by odor (E139's measure), on the mean views of the fit's two "
               'wirings against the fit half (half a)'),
-        sites=site_records(d),
+        sites=site_records(d), forms=form_records(d),
         free_glomeruli=free_glomeruli(), free_glomeruli_source=dict(lock='E184_lock.json',
                                                                    sha256=M.e184_lock().get('sha256')),
         bars=standing_bars(),
@@ -1136,11 +1459,12 @@ def identity_path() -> Path:
 def identity(which: str) -> dict:
     """One of step 0's reads, '<site>@<wiring>' with every parameter of the site where it changes nothing, taken through
     the site's path, or 'own@<wiring>', the fitted model's own table of PN rates through the option: against the fitted
-    model's saved megamat run (E171's start). Exact with 0 differing counts and responses with APL on and off and both of
-    the hold's factors exactly 1."""
+    model's saved megamat run (E171's start); a map's setting at the curve's linear setting. Exact with 0 differing counts
+    and responses with APL on and off and both of the hold's factors exactly 1."""
     kind, _, wiring = which.partition('@')
     co = {} if kind == 'own' else {kind: {str(p): 0.0 for p in SITES[kind].params()}}
-    rr = hold_and_run(form_of(FITTED), wiring, PANEL, co, f'E208 identity {which}', own_table=kind == 'own')
+    form = Form('', 'LIN-cb') if kind in SITES and SITES[kind].enters == 'map' else form_of(FITTED)
+    rr = hold_and_run(form, wiring, PANEL, co, f'E208 identity {which}', own_table=kind == 'own')
     rec = dict(against=str(rr['start_run'].tag), differ=Q.counts_differ(rr['out'], rr['start_run']),
                thr_factor=float(rr['hold']['thr_factor']), apl_factor=float(rr['hold']['apl_factor']),
                hold_n_sims=int(rr['hold']['n_sims']), params_equal_start=_js(rr['params']) == _js(rr['start_params']),
@@ -1206,6 +1530,8 @@ def identities_of_record(row: Mapping) -> Dict[str, str]:
         out['E190'] = M.identity_state(M.require_lock(check_git=False))
     if form.units in ('L0', 'ZQ4') or form.arm != N.LINEAR:
         out['E191'] = N.identity_state(N.require_lock(check_git=False))
+    if form.settings is not None:
+        out['E191 curve'] = N.identity_state(N.require_lock(check_git=False), N.OPTION_IDENTITIES)
     return out
 
 
@@ -1221,18 +1547,23 @@ def save_read(row: Mapping, rr: Mapping, lane: str, lock: Mapping) -> dict:
     out, hd, p, poff, built = rr['out'], rr['hold'], rr['params'], rr['params_off'], rr['built']
     t_off, t_on, f_off, f_on = rr['targets']
     tab, bt = E183.factors_tables(wiring, rr)
+    br = rr.get('breadth')
+    if br is not None:
+        tab['breadth'] = rr['breadth_series'].reindex(tab.index).to_numpy()
     pv = pd.DataFrame([dict(site=s, param=g, coord=float(c), value=SITES[s].value(c))
                        for s, v in rr['coords'].items() for g, c in v.items()],
                       columns=['site', 'param', 'coord', 'value'])
     meta = {k: str(row.get(k, '')) for k in ROW_META}
     build, pn = rr.get('build') or {}, rr.get('pn') or {}
-    bracket = list(N.GAIN_APL_BRACKET) if N.is_gain(rr['form']['arm']) else \
+    curve = rr['form'].get('settings') or {}
+    bracket = list(N.GAIN_APL_BRACKET) if form_of(meta['form']).map == N.GAIN else \
         list(E161.HOLD_FORMS[E161.HOLD_FORM]['apl_bracket'])
     info = _js(dict({k: v for k, v in meta.items() if k != 'form'}, model='C2', reading='read', experiment=EXPERIMENT,
                     tag=tag, apl_form=meta['form'], start=FITTED, profiles=str(row['profiles']), params=p,
                     params_off=poff, start_params=rr['start_params'], start_run=rr['start_run'].tag,
                     hold_form=E161.HOLD_FORM, apl_bracket=bracket, form=rr['form'], coords=rr['coords'],
                     factor_record=rr['factor_record'], pn=pn or None, apl_off=rr.get('apl_off'),
+                    base_change=rr.get('change'), breadth=None if br is None else br.__dict__,
                     apl_unit_build={k: v for k, v in build.items() if k != 'units'} or None,
                     hold={k: v for k, v in hd.items() if k not in ('on', 'off', 'params', 'params_off')},
                     lock_sha256=lock['sha256'], host=_host(), lane=lane, time=_now(),
@@ -1268,6 +1599,9 @@ def save_read(row: Mapping, rr: Mapping, lane: str, lock: Mapping) -> dict:
                value_max=float(pv['value'].max()) if len(pv) else None,
                factor_min=min((r['factor_min'] for r in fr), default=1.0),
                factor_max=max((r['factor_max'] for r in fr), default=1.0), curve_reference=rr['form'].get('reference'),
+               curve_n=curve.get('n'), curve_ceiling=curve.get('ceiling'), curve_thr=curve.get('thr'),
+               **{f'breadth_{k}': None if br is None else ' '.join(v) if isinstance(v, tuple) else v
+                  for k, v in (br or Breadth()).__dict__.items()},
                pn_rates_set=rr.get('pn_table') is not None, pn_n_clipped=clip.get('n_clipped'),
                pn_share_clipped=clip.get('share_clipped'),
                **{f'{c}_sha256': built.info['e183_weights_sha256'][c] for c in E183.CELLS},
@@ -1283,13 +1617,17 @@ def save_read(row: Mapping, rr: Mapping, lane: str, lock: Mapping) -> dict:
     return rec
 
 
-def run_read(row: Mapping) -> dict:
-    """One listed read without claiming or saving (`hold_and_run` with its profiles' parameters)."""
+def run_read(row: Mapping, lock: Optional[Mapping] = None) -> dict:
+    """One listed read without claiming or saving (`hold_and_run` with its profiles' parameters, on the changed base that
+    the lock's design gives its form, without the odors of its fold where that base says so)."""
     form, co = form_of(str(row['form'])), row_coords(row)
+    fold = None if row.get('fold') in (None, '') else int(row['fold'])
+    ch = change_of(lock['design'], form.name, fold, lock['fit_rules']['folds']) if form.base else NO_CHANGE
     same = None
-    if form.units and any(SITES[s].enters != 'apl' for s in co):
-        same = load_run(read_tag(FITTED, str(row['label']), str(row['panel']), str(row['wiring'])))
-    return hold_and_run(form, str(row['wiring']), str(row['panel']), co, f"E208 {row['tag']}", same_gains=same)
+    if form.units and (ch.kws or any(SITES[s].enters in UPSTREAM for s in {**co, **ch.coords})):
+        same = load_run(read_tag(Form(base=form.base).name, str(row['label']), str(row['panel']), str(row['wiring'])))
+    rr = hold_and_run(form, str(row['wiring']), str(row['panel']), co, f"E208 {row['tag']}", same_gains=same, change=ch)
+    return dict(rr, change=None if ch is NO_CHANGE else _js({k: v for k, v in ch.__dict__.items() if k != 'breadth'}))
 
 
 def read(row: Mapping, lane: str, lock: Mapping, reclaim: bool = False) -> Optional[dict]:
@@ -1309,7 +1647,7 @@ def read(row: Mapping, lane: str, lock: Mapping, reclaim: bool = False) -> Optio
         print(f'E208 {tag}: claimed by another process, skipped', flush=True)
         return None
     try:
-        rr = run_read(row)
+        rr = run_read(row, lock)
         out = save_read(row, rr, lane, lock)
         print(f"E208 {tag}: {out['seconds']:.0f} s, peak {out['peak_rss_gb']} GB, response rate on {out['rate_on']:.4f} "
               f"/ off {out['rate_off']:.4f}, hold x{out['thr_factor']:.4g} / x{out['apl_factor']:.4g} in "
@@ -1439,7 +1777,7 @@ def e191_base_tag(form: str, wiring: str) -> Optional[str]:
     """E191's saved megamat read of a map under one APL at the fitted model with no gain, its tag; None for any other
     form."""
     f = form_of(form)
-    return None if f.units or f.arm == N.LINEAR else N.read_tag(FITTED, f.arm, PANEL, wiring)
+    return None if f.units or f.base or f.map in (N.LINEAR, N.LIN) else N.read_tag(FITTED, f.arm, PANEL, wiring)
 
 
 def _on_hand(tag: str, dirs: Sequence[Path]) -> bool:
@@ -1449,6 +1787,7 @@ def _on_hand(tag: str, dirs: Sequence[Path]) -> bool:
 def base_run(form: str, wiring: str, panel: str = PANEL):
     """A form's base (no gain): the fitted model's saved run, this experiment's base read, or E191's saved read of the
     map; None if none is on hand."""
+    form = base_form(form)
     if form == FITTED:
         return start_of(wiring, panel)[1]
     r = load_run(read_tag(form, BASE_LABEL, panel, wiring))
@@ -1458,6 +1797,7 @@ def base_run(form: str, wiring: str, panel: str = PANEL):
 
 def base_missing(form: str, wirings: Sequence[str], panel: str = PANEL) -> List[str]:
     """The wirings on which a form's base has no saved read."""
+    form = base_form(form)
     if form == FITTED:
         return []
     fresh(*N.read_dirs())
@@ -1469,6 +1809,7 @@ def entry_values(form: str, label: str, wiring: str, kind: str) -> Optional[np.n
     """A read's entries (or a form's base's, label 'base') aligned to `frame(kind)`, cached in
     entries/<tag>_<kind>.parquet; None while the run is not on hand."""
     E0 = frame(kind)
+    form = base_form(form) if label == BASE_LABEL else form
     if form == FITTED and label == BASE_LABEL and wiring in E0.frame.columns:
         return E0.frame[wiring].to_numpy(dtype=float)
     tag = read_tag(form, label, PANEL, wiring)
@@ -1702,6 +2043,11 @@ def solve_candidates(CM, x_cur: np.ndarray, R_cur: np.ndarray, A: np.ndarray, ki
     return out
 
 
+def dealt(names: Sequence[str]) -> bool:
+    """Whether any of a fit's parameters is one a glomerulus, so that its deals to other glomeruli exist."""
+    return any(SITES[s].by_glomerulus for s in sites_of(names))
+
+
 def deals(names: Sequence[str], u: Sequence[float], first_seed: int = M.LABEL_FIRST_SEED, n: int = M.N_LABEL_DRAWS,
           band: float = M.DRAW_BAND, max_seeds: int = 10_000) -> List[dict]:
     """The deals of a point's gains to other glomeruli (E190's `label_draws` for any sites; pure): one permutation of the
@@ -1888,9 +2234,10 @@ def guarded_rows(fit: dict, CM, wall: Mapping, values_of) -> List[dict]:
 # ---------------------------------------------------------------------------
 # step 3, the tests of a fit
 
-def fold_rows(fit: Mapping, CM, folds: Sequence[Sequence[str]]) -> List[dict]:
+def fold_rows(fit: Mapping, CM, folds: Sequence[Sequence[str]], own_base: bool = False) -> List[dict]:
     """The four odor folds (E190's `fold_rows`): the ridge's first step solved on the map without each fold's odors'
-    entries, at the size accepted at the fit's first step, on the fit's wirings."""
+    entries, at the size accepted at the fit's first step, on the fit's wirings. With `own_base` (the form's base takes
+    its breadth without the fold's odors) each fold's base read too."""
     s1 = fit['steps'][0]
     size = next((v['size'] for v in M.step_labels(s1) if v['label'] == s1.get('accepted')), 1.0)
     rows = []
@@ -1899,6 +2246,9 @@ def fold_rows(fit: Mapping, CM, folds: Sequence[Sequence[str]]) -> List[dict]:
         x = inside_box(CM, float(size) * np.asarray(c['step'], dtype=float))
         rows += point_rows(fit, fold_label(fit['fit'], i), x, 'fold', fit['test_step'], FIT_WIRINGS, candidate='ridge',
                            size=size, fold=i)
+        if own_base:
+            rows += [_row('base', fit['test_step'], base_form(fit['context']), fold_base_label(i), w, {}, fold=i)
+                     for w in FIT_WIRINGS]
     return rows
 
 
@@ -1906,21 +2256,29 @@ def fold_label(fid: str, i: int) -> str:
     return _name(f'E208o-{fid}-{int(i)}')
 
 
+def fold_base_label(i: int) -> str:
+    return f'{BASE_LABEL}-o{int(i)}'
+
+
 def deal_label(label: str, j: int) -> str:
     return _name(f"E208d-{label.partition('-')[2]}-{int(j)}")
 
 
-def fold_keep(CM, folds: Sequence[Sequence[str]], fold_r: Mapping[int, np.ndarray], step1_r: np.ndarray) -> dict:
+def fold_keep(CM, folds: Sequence[Sequence[str]], fold_r: Mapping[int, np.ndarray], step1_r: np.ndarray,
+              base_r: Optional[Mapping[int, np.ndarray]] = None) -> dict:
     """'Keeps half of the fall on odors left out' (E190's `fold_keep`; pure on the residuals): the folds' pooled fall on
-    their own odors' entries over the first step's simulated fall on the same entries."""
-    pooled, hit = np.zeros(len(CM.r0)), np.zeros(len(CM.r0), dtype=bool)
+    their own odors' entries over the first step's simulated fall on the same entries. `base_r`: each fold's own base,
+    from which its fall is taken (None: the fit's base)."""
+    pooled, base, hit = np.zeros(len(CM.r0)), np.array(CM.r0, dtype=float), np.zeros(len(CM.r0), dtype=bool)
     for i, fo in enumerate(folds):
         own = ~M._rows(CM, fo)
         pooled[own] = np.asarray(fold_r[i])[own]
+        if base_r is not None:
+            base[own] = np.asarray(base_r[i])[own]
         hit |= own
-    l0, lf, l1 = (float(np.sqrt(np.sum(np.asarray(r)[hit] ** 2))) for r in (CM.r0, pooled, step1_r))
-    keep = (l0 - lf) / (l0 - l1) if l0 > l1 else float('nan')
-    return dict(loss0=l0, loss_folds=lf, loss_step1=l1, keep_share=keep,
+    l0, lb, lf, l1 = (float(np.sqrt(np.sum(np.asarray(r)[hit] ** 2))) for r in (CM.r0, base, pooled, step1_r))
+    keep = (lb - lf) / (l0 - l1) if l0 > l1 else float('nan')
+    return dict(loss0=l0, loss_folds_base=lb, loss_folds=lf, loss_step1=l1, keep_share=keep,
                 holds=bool(keep >= KEEP_SHARE) if np.isfinite(keep) else None)
 
 
@@ -1933,7 +2291,7 @@ def tested_points(fit: Mapping) -> Dict[str, str]:
     return out
 
 
-def test_rows(fit: Mapping, CM, folds: Sequence[Sequence[str]]) -> List[dict]:
+def test_rows(fit: Mapping, CM, folds: Sequence[Sequence[str]], own_base: bool = False) -> List[dict]:
     """The tests of a fit that falls where fitted (its fits to flies with permuted labels are fits of their own): its
     points on T against half b and on the other two wirings; the folds; five deals each of the point of record and the
     guarded one, on T; its form's base on the wirings it did not use."""
@@ -1943,11 +2301,11 @@ def test_rows(fit: Mapping, CM, folds: Sequence[Sequence[str]]) -> List[dict]:
         x = label_x(fit, lab)
         rows += point_rows(fit, lab, x, 'onT', step, T_WIRINGS, half='held', point=role)
         rows += point_rows(fit, lab, x, 'onS', step, OTHER_WIRINGS, half='held', point=role)
-        if role != 'ridge':
+        if role != 'ridge' and dealt(fit['names']):
             for j, d in enumerate(deals(fit['names'], x)):
                 rows += point_rows(fit, deal_label(lab, j), d['x'], 'deal', step, T_WIRINGS, half='held', point=role,
                                    size=d['seed'])
-    return rows + fold_rows(fit, CM, folds)
+    return rows + fold_rows(fit, CM, folds, own_base)
 
 
 def gate_met(when: Mapping, fall: float) -> bool:
@@ -2045,7 +2403,8 @@ class _Pass:
         if not settled(fit) or not fall_of(fit) > BAR:
             return
         if 'tests_listed' not in fit:
-            self.rows += test_rows(fit, self.cm(fit), self.lock['fit_rules']['folds'])
+            fit['fold_bases'] = change_of(self.design, spec.form).fold_breadth
+            self.rows += test_rows(fit, self.cm(fit), self.lock['fit_rules']['folds'], fit['fold_bases'])
             fit['tests_listed'] = _now()
         for t in M.PERM_TARGETS:
             self.start(spec, t)
@@ -2121,8 +2480,10 @@ def test_tags(fit: Mapping) -> List[str]:
     form, out = fit['context'], []
     for lab, role in tested_points(fit).items():
         out += [read_tag(form, lab, PANEL, w) for w in T_WIRINGS + OTHER_WIRINGS]
-        if role != 'ridge':
+        if role != 'ridge' and dealt(fit['names']):
             out += [read_tag(form, deal_label(lab, j), PANEL, w) for j in range(M.N_LABEL_DRAWS) for w in T_WIRINGS]
+    if fit.get('fold_bases'):
+        out += [read_tag(base_form(form), fold_base_label(i), PANEL, w) for i in range(M.N_FOLDS) for w in FIT_WIRINGS]
     return out + [read_tag(form, fold_label(fit['fit'], i), PANEL, w) for i in range(M.N_FOLDS) for w in FIT_WIRINGS]
 
 
@@ -2251,7 +2612,8 @@ def classes_of(p: Mapping) -> dict:
     (`fold_keep`); 'deals' and 'permuted' (the changes on T against half b of the five deals and the two permuted fits);
     'worse' (the stages worse than the fitted model's beyond their spreads on the eight wirings, None while unread);
     'panels' (`panel_verdict` or None). Each test True, False or None while a read is missing; `passes_megamat` over
-    megamat's five, `holds` with the panels, `fails` those failed."""
+    megamat's five, `holds` with the panels, `fails` those failed. 'dealt' False: no parameter is one a glomerulus, so
+    there is no deal to beat, and the other tests decide."""
     tb, ta, a8 = p['T_b'], p['T_a'], p['all8']
     c = dict(falls_where_fitted=bool(p['fall_fitted'] > BAR))
     c['holds_on_T'] = None if tb['falls'] is None or ta['falls'] is None else bool(tb['falls'] and ta['falls'])
@@ -2271,7 +2633,8 @@ def classes_of(p: Mapping) -> dict:
     def both(keys):
         v = [c[k] for k in keys]
         return False if any(x is False for x in v) else True if all(x is True for x in v) else None
-    c['passes_megamat'] = both(('falls_where_fitted',) + MEGAMAT_TESTS)
+    c['passes_megamat'] = both(('falls_where_fitted',) + tuple(k for k in MEGAMAT_TESTS
+                                                                if k != 'beyond_deals' or p.get('dealt', True)))
     c['holds'] = both(('passes_megamat', 'holds_on_panels'))
     c['fails'] = [k for k in MEGAMAT_TESTS + ('holds_on_panels',) if c[k] is False]
     return c
@@ -2405,11 +2768,14 @@ def folds_of(lock: Mapping, fit: Mapping, spec: FitSpec, held: Mapping[str, bool
     fv = {i: point_values(form, fold_label(fit['fit'], i), held, views=False) for i in range(len(folds))}
     s1 = fit['steps'][0].get('accepted') if fit['steps'] else None
     v1 = point_values(form, s1, held, views=False) if s1 else None
-    if v1 is None or any(v is None for v in fv.values()):
+    bv = {i: point_values(base_form(form), fold_base_label(i), held, views=False) for i in fv} if fit.get('fold_bases') \
+        else None
+    if v1 is None or any(v is None for v in [*fv.values(), *(bv or {}).values()]):
         return None
     CM = cell_map(spec.cell, spec.sites, form, held)
     return fold_keep(CM, folds, {i: point_residuals(CM, v['v'], 'true')[0] for i, v in fv.items()},
-                     point_residuals(CM, v1['v'], 'true')[0])
+                     point_residuals(CM, v1['v'], 'true')[0],
+                     bv and {i: point_residuals(CM, v['v'], 'true')[0] for i, v in bv.items()})
 
 
 def point_classes(lock: Mapping, fits: Mapping, specs: Sequence[FitSpec], held: Mapping[str, bool],
@@ -2428,7 +2794,7 @@ def point_classes(lock: Mapping, fits: Mapping, specs: Sequence[FitSpec], held: 
         pf = [fits['fits'].get(fit_id(spec.cell, spec.form, t)) for t in M.PERM_TARGETS]
         perms = [M.fit_points(p).get('record') if p else None for p in pf]
         for lab, role in tested_points(fit).items():
-            dl = [deal_label(lab, j) for j in range(M.N_LABEL_DRAWS)] if role != 'ridge' else []
+            dl = [deal_label(lab, j) for j in range(M.N_LABEL_DRAWS)] if role != 'ridge' and dealt(fit['names']) else []
             plan.append((spec, fit, lab, role, dl, perms, all(settled(p) for p in pf)))
             names += [(spec.form, x) for x in [lab, *dl, *(p['label'] for p in perms if p)]]
     names = list(dict.fromkeys(names))
@@ -2446,7 +2812,7 @@ def point_classes(lock: Mapping, fits: Mapping, specs: Sequence[FitSpec], held: 
                                                                   if v['label'] == lab)),
                      T_b=change('T_b', lab), T_a=change('T_a', lab), all8=change('all8', lab),
                      T_b_fitted=change('T_b', lab, BASE_NAME), folds=keeps[spec.fit],
-                     deals=[change('T_b', d)['change'] for d in dl] if dl else None,
+                     deals=[change('T_b', d)['change'] for d in dl] if dl else None, dealt=dealt(fit['names']),
                      permuted=None if not perms_in else [0.0 if r is None else change('T_b', r['label'])['change']
                                                          for r in perms],
                      worse=stages_worse(F, nm, bn, lock) if role != 'ridge' else None)
@@ -2606,11 +2972,12 @@ def write_variants(arch: Optional[Path] = None, out: Optional[Path] = None) -> p
         rows.append(dict(tag=tag, variant=tag, subdir='read', start=FITTED, start_run=d.get('start_run'),
                          model=d.get('model'), reading=d.get('reading', 'read'), hold_form=d.get('hold_form'),
                          apl_bracket=json.dumps(d.get('apl_bracket')), form=f.name, form_words=f.words,
-                         apl_units=f.units or 'one', map=N.parse_arm(f.arm)[0], map_site=N.parse_arm(f.arm)[1],
+                         apl_units=f.units or 'one', map=f.map, map_site=f.where, base=f.base,
                          **{k: lr[k] for k in ROW_META if k != 'form'}, profiles=lr['profiles'],
                          pn_rates_sha256=d.get('extra_kws.pn_rates'),
                          **{c: row.get(c) for c in M.VARIANT_READ_COLUMNS + (
-                             'value_min', 'value_max', 'curve_reference', 'pn_rates_set', 'pn_n_clipped', 'W_sha256',
+                             'value_min', 'value_max', 'curve_reference', 'curve_n', 'curve_ceiling', 'curve_thr',
+                             *(f'breadth_{k}' for k in Breadth().__dict__), 'pn_rates_set', 'pn_n_clipped', 'W_sha256',
                              'host', 'lane', 'time', 'lock_sha256', 'queue_commit', 'pyolfsysm_commit')}))
     if unread:
         raise ValueError(f'{len(unread)} archived runs have no row in the reads or the list: {sorted(unread)[:5]}')

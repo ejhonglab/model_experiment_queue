@@ -3,7 +3,8 @@ on planted wirings, PN stages, maps and files: the two feedforward sites (factor
 rates as they are, a factor moves its own glomerulus alone), the registry (an antennal-lobe term joins it and is fitted with
 no other change), any APL units with any map, the design read from the lock (its checks, the sites taken out, amendments),
 the draft lock that no read runs under, the committed-code check, the read list (budgets, cap), the lanes, the folds, the
-deals, the gates and the stop rule, the classes and the order of the outcomes, and the whole advance on a planted linear
+deals, the settings of a map, the breadth weighting and the changed bases (whose defaults are the present fits), the
+gates and the stop rule, the classes and the order of the outcomes, and the whole advance on a planted linear
 model. No model is run."""
 import json
 import subprocess
@@ -137,9 +138,12 @@ def _lateral_site(**kw):
 
 
 def test_the_registry_holds_the_sites_and_refuses_a_bad_one():
-    assert set(E.SITES) == {'pnkc', 'ornpn', *M.SITES}
+    glom = [s for s in E.SITES.values() if s.by_glomerulus]
+    assert {s.name for s in glom} == {'pnkc', 'ornpn', *M.SITES}
+    assert {s.name: s.enters for s in E.SITES.values() if s not in glom} == dict(mapn='map', mapcap='map', mapthr='map',
+                                                                              breadthk='breadth')
     assert {E.SITES[s].enters for s in M.SITES} == {'apl'} and E.SITES['ornpn'].enters == 'pn'
-    for s in E.SITES.values():
+    for s in glom:
         r = s.record()
         assert r['n_params'] == len(FREE) and s.scale == 1.0 and s.value(0.0) == 1.0
     for bad in (dict(name='test al'), dict(enters='soma'), dict(bounds=(0.1, 0.5)), dict(doses=()), dict(apply=None),
@@ -269,7 +273,7 @@ def test_a_wrong_design_is_refused():
 
     def with_step(i, **kw):
         return _design(steps=[dict(s, **kw) if s['id'] == i else s for s in ok['steps']])
-    bad = [_design(cells=dict(ok['cells'], X=['nosite'])), _design(cells=dict(ok['cells'], X=['testal'])),
+    bad = [_design(cells=dict(ok['cells'], X=['nosite'])), _design(cells=dict(ok['cells'], X=[])),
            with_step('2', fits=[dict(cell='nocell')]), with_step('2', fits=[dict(cell='K', form='A1-P9-c')]),
            with_step('4', when=dict(step='6', fall_over=0.1)), with_step('6', panels=['megamat2']),
            with_step('5', of='1'), with_step('3', kind='nokind'), with_step('2', tests='9'),
@@ -455,7 +459,7 @@ def test_a_lane_takes_what_is_open_once_and_resumes(monkeypatch):
         old = pd.read_csv(f) if f.exists() else pd.DataFrame()
         pd.concat([old, pd.DataFrame([rec])]).to_csv(f, index=False)
         return rec
-    monkeypatch.setattr(E, 'run_read', lambda row: {})
+    monkeypatch.setattr(E, 'run_read', lambda row, lock: {})
     monkeypatch.setattr(E, 'save_read', save)
     first = rows[0]['tag']
     (E.out_dir() / 'reads_h_0.csv').write_text(f'tag\n{first}\n')
@@ -463,7 +467,7 @@ def test_a_lane_takes_what_is_open_once_and_resumes(monkeypatch):
     assert first not in ran and all('pnkc' in t for t in ran) and ran[0] == rows[23]['tag']
     assert E.part_read('t-2', max_rss_gb=None, log=lambda *a: None) == 0
 
-    def fail(row):
+    def fail(row, lock):
         raise RuntimeError('a failed read')
     monkeypatch.setattr(E, 'run_read', fail)
     monkeypatch.setattr(E, 'row_open', lambda row, design: (True, ''))
@@ -615,6 +619,219 @@ def test_a_saved_read_and_its_variants_row(stubbed, monkeypatch, tmp_path):
 
 
 # ---------------------------------------------------------------------------
+# a map's settings, the breadth weighting and the changed bases
+
+def test_a_maps_settings_move_from_the_forms_own():
+    f = E.form_of('A1-LIN-cb')
+    assert f.settings == dict(n=1.0, ceiling=np.inf, thr=0.0) and f.reference_form == 'A1' == E.base_form(f.name)
+    assert E.base_form('A1L0-LIN-c') == 'A1L0' and E.base_form('A1-P4-c') == 'A1-P4-c' and E.base_form('A1') == 'A1'
+    neutral = {s: E.SITES[s].values({p: 0.0 for p in E.SITES[s].params()}) for s in ('mapn', 'mapcap', 'mapthr')}
+    for name in ('A1-LIN-b', 'A1-P2-cb', 'A1G-H-c', 'A1L0-S-b', 'A1-T67-c', 'A1-P1p5-cb'):
+        g = E.form_of(name)
+        assert E.map_settings(g) == g.settings == E.map_settings(g, neutral)
+        if g.map in N.ALL_CURVES:
+            assert g.settings == {k: N.ALL_CURVES[g.map][k] for k in ('n', 'ceiling', 'thr')}
+    v = {s: E.SITES[s].values(c) for s, c in dict(mapn={'n': np.log(3)}, mapcap={'invceiling': 0.25},
+                                                  mapthr={'thr': 0.1}).items()}
+    c = E.map_settings(f, v)
+    assert c['n'] == pytest.approx(3) and c['ceiling'] == 4.0 and c['thr'] == 0.1
+    assert E.map_settings(E.form_of('A1-S-c'), {'mapcap': {'invceiling': 0.25}})['ceiling'] == pytest.approx(4 / 3)
+    for form, val in (('A1', dict(mapn={'n': 2.0})), ('A1-D-c', dict(mapn={'n': 2.0})),
+                      ('A1-S-c', dict(mapcap={'invceiling': 0.6})), ('A1-T67-c', dict(mapthr={'thr': 0.4}))):
+        with pytest.raises(ValueError):
+            E.map_settings(E.form_of(form), val)
+    for bad in ('A1-LIN', 'A1-LIN-x', 'A1-FZP4-c', 'A1Weak', 'A1L0weak'):
+        with pytest.raises(ValueError):
+            E.form_of(bad)
+
+
+def test_a_map_is_e191s_unless_its_settings_move(monkeypatch):
+    from types import SimpleNamespace as NS
+    from pyolfsysm import mb_model as PM
+    seen = []
+    monkeypatch.setattr(N, 'apply_arm', lambda b, arm, ref: dict(arm=arm, ref=ref))
+    monkeypatch.setattr(N, 'require_option', lambda: None)
+    monkeypatch.setattr(PM, 'set_apl_curve_params', lambda mp, p: seen.append(p))
+    mp = NS(pn=NS(preset_wAPLPN=True))
+    built = NS(vars=lambda: (mp, None, None))
+    for name in ('A1', 'A1-P4-c', 'A1-D-cb', 'A1G-H-b'):
+        f = E.form_of(name)
+        assert E.set_map(built, f, 2.0, f.settings) == dict(arm=f.arm, ref=2.0)
+    assert not seen
+    f = E.form_of('A1-P4-cb')
+    rec = E.set_map(built, f, 2.0, dict(f.settings, n=3.0))
+    want = dict(N.curve_params('P4-cb', 2.0), apl_curve_n=3.0)
+    assert seen == [want] and rec == dict(want, arm='P4-cb')             # E191's own but for the power
+    rec = E.set_map(built, E.form_of('A1-LIN-cb'), 2.0, E.form_of('A1-LIN-cb').settings)
+    assert {k: rec[k] for k in N.curve_params('LIN-cb', 2.0)} == N.curve_params('LIN-cb', 2.0)
+    assert rec['apl_curve_n'] == 1.0 and rec['apl_curve_thr'] == 0.0 and 'apl_curve_ceiling' not in rec
+    assert 'apl_curve_boutons' not in E.set_map(built, E.form_of('A1-LIN-c'), 2.0, dict(n=2.0, ceiling=np.inf, thr=0.0))
+    mp.pn.preset_wAPLPN = False
+    with pytest.raises(RuntimeError, match='boutons'):
+        E.set_map(built, f, 2.0, dict(f.settings, n=3.0))
+
+
+def test_the_linear_setting_is_the_linear_map():
+    from pyolfsysm.mb_model import apl_curve
+    A = np.linspace(0, 9, 50)
+    c = E.form_of('A1-LIN-c').settings
+    np.testing.assert_allclose(apl_curve(A, ref=2.0, **c), A, rtol=1e-14)
+    import olfsysm
+    mp = olfsysm.ModelParams()
+    mp.kc.apl_curve_ref, mp.kc.apl_curve_n, mp.kc.apl_curve_thr = 2.0, c['n'], c['thr']
+    np.testing.assert_array_equal(np.asarray(olfsysm.apl_curve(mp, A)), A)       # the simulation's own, exactly
+
+
+@pytest.fixture
+def planted_breadth(monkeypatch):
+    """Four stimuli of two inputs on three KCs, the family's breadth their APL16 sum, and planted APL weights."""
+    from types import SimpleNamespace as NS
+    from experiments import E83_cross_wiring_fit as E83
+    E161, E183 = M._e161(), M._e183()
+    kc = pd.Index([1, 2, 3], name='kc_id')
+    keys = ['m|ms @ -3', 'm|aa @ -3', 'v|paa @ -4', 'm|eb @ -3']
+    counts = pd.DataFrame([[1, 5, 2, 0], [0, 9, 4, 3], [7, 0, 0, 0]], index=kc, columns=keys, dtype=float)
+    st = pd.DataFrame(dict(key=keys, abbrev=['ms', 'aa', 'paa', 'eb'], inputs=['megamat+apl16', 'megamat', 'validation2+apl16',
+                                                                              'megamat+apl16']))
+    fam = pd.Series([3.0, 7.0, 7.0], index=kc)
+    claws = pd.MultiIndex.from_arrays([[1, 1, 2, 3], [0, 1, 2, 3]], names=['kc_id', 'claw_id'])
+    wn = {k: pd.Series(x, index=claws) for k, x in dict(wAPLKC=[0.3, 0.7, 1.1, 1.9], wKCAPL=[1.0, 2.0, 3.0, 4.0]).items()}
+    wn.update({k: pd.Series([1.0, 2.0]) for k in ('wAPLPN', 'wPNAPL')})
+    monkeypatch.setattr(E83, 'wiring_parts', lambda w: dict(wnorm=wn, breadth=fam, W=_wiring()))
+    monkeypatch.setattr(E161, 'on_hand_counts', lambda w: counts)
+    monkeypatch.setattr(E161, 'on_hand', lambda: (None, st))
+    own = pd.DataFrame([[4, 1], [2, 2], [0, 8]], index=pd.MultiIndex.from_arrays([[1, 2, 3], ['ab'] * 3],
+                                                                               names=['kc_id', 'kc_type']),
+                       columns=['ms @ -3', 'eb @ -3'])
+    monkeypatch.setattr(E, 'start_of', lambda w, p: ({}, NS(conditions=dict(off=dict(spike_counts=own)))))
+    monkeypatch.setattr(E183, 'arm_weights', lambda spec, bw, W, prof: ({c: bw[c] * np.exp(sum(
+        float(v.sum()) for v in prof.values())) for c in E183.CELLS}, dict(parts=[p.__dict__ for p in spec.parts])))
+    return dict(fam=fam, wn=wn, E183=E183)
+
+
+def test_the_default_breadth_is_the_present_fits(planted_breadth):
+    fam, cells = planted_breadth['fam'], planted_breadth['E183'].CELLS
+    assert E.Breadth() == E.Breadth('family', 'apl16', (), M._e171().BASES['A1'].apl_exp) and E.Breadth().is_family
+    assert E.breadth_series(E.Breadth(), 'real') is fam
+    kept = E.breadth_series(E.Breadth(without=('va',)), 'real')          # the same sum taken from the counts by odor
+    pd.testing.assert_series_equal(kept, fam, check_exact=True, check_names=False)
+    for gains in ({}, dict(aplkc={'A': 0.3}, kcapl={'B': -0.2})):
+        w0, b0, W0, r0 = E.apl_weights('real', gains)
+        w1, b1, W1, r1 = E.apl_weights('real', gains, E.Breadth())
+        for c in cells:
+            pd.testing.assert_series_equal(w1[c], w0[c], check_exact=True, check_names=False)
+            pd.testing.assert_series_equal(b1[c], b0[c], check_exact=True, check_names=False)
+        assert r0['parts'] == r1['parts'] and W0.equals(W1)
+
+
+def test_a_breadth_by_odors_lobe_and_exponent(planted_breadth, monkeypatch):
+    wn = planted_breadth['wn']
+
+    def series(**kw):
+        return E.breadth_series(E.Breadth(**kw), 'real').tolist()
+    assert series(without=('ms',)) == [2.0, 7.0, 0.0] and series(panel='megamat') == [6.0, 12.0, 7.0]
+    assert series(lobe='fitted') == [5.0, 4.0, 8.0] and series(lobe='fitted', without=('eb', 'pa')) == [4.0, 2.0, 0.0]
+    w = E.apl_weights('real', {}, E.Breadth(exponent=0.0))[0]['wAPLKC_unscaled']
+    np.testing.assert_array_equal(w.to_numpy(), wn['wAPLKC'].to_numpy())          # no weighting at all
+    w = E.apl_weights('real', {}, E.Breadth(without=('ms',), exponent=1.0))[0]['wAPLKC_unscaled']
+    np.testing.assert_allclose(w.to_numpy(), wn['wAPLKC'].to_numpy() * np.array([3, 3, 8, 1]) / 4.0)
+    with pytest.raises(ValueError):
+        series(lobe='fitted', without=('ms', 'eb'))
+    from pyolfsysm import mb_model as PM
+    E161, made = M._e161(), []
+    monkeypatch.setattr(E161, '_base', lambda w: (dict(fixed_thr=1.0), dict(claws=1), None))
+    monkeypatch.setattr(E161, '_stim_columns', lambda c: list(c.columns))
+    monkeypatch.setattr(M._e171(), 'base_kws', lambda *a: dict(pn_inhadd=7.0))
+    counts = E161.on_hand_counts('real') * 2
+
+    def simulator(X, initial_params, **kws):
+        made.append(kws)
+        return (lambda p: (None, counts)), None
+    monkeypatch.setattr(PM, 'make_fixed_param_kc_simulator', simulator)
+    for _ in range(2):                                                  # one simulation, then the cached counts
+        assert series(lobe='fittedpn') == [6.0, 14.0, 14.0] and made == [dict(claws=1, pn_inhadd=7.0)]
+    for bad in (dict(lobe='nolobe'), dict(panel='mixtures'), dict(exponent=-0.1)):
+        with pytest.raises(ValueError):
+            E.Breadth(**bad)
+
+
+BASES = dict(weak=dict(words='a weaker normalization', kws=dict(pn_inhadd=3.5, pn_inhsc=2.0),
+                       breadth=dict(lobe='fitted', exponent=1.0), fold_breadth=True, coords=dict(kcapl={'A': 0.2})))
+
+
+def test_a_changed_base_in_the_design():
+    fits = [dict(cell='N', form='A1weak-LIN-cb'), dict(cell='K', form='A1weakL0')]
+    steps = [dict(s, fits=fits) if s['id'] == '2' else s for s in _design()['steps'] if s['id'] in '0123']
+    kw = dict(bases=BASES, steps=steps, stop=None)
+    cells = dict(K=['pnkc'], N=['pnkc', 'mapn', 'mapthr', 'breadthk'])
+    base1 = dict(BASES, weak=dict(BASES['weak'], breadth=dict(lobe='fitted')))
+    d = E.check_design(_design(cells=cells, **dict(kw, bases=base1)))
+    assert [f.fit for f in E.planned_fits(d)] == ['A1weak-LIN-cb-N', 'A1weakL0-K']
+    f = E.form_of('A1weakL0-P4-c')
+    assert (f.base, f.units, f.linear, f.reference_form) == ('weak', 'L0', 'A1weakL0', 'A1weakL0') and 'weak' in f.words
+    assert E.e191_base_tag('A1weak-P4-c', 'real') is None and E.e191_base_tag('A1-P4-c', 'real')
+    ch = E.change_of(d, 'A1weak')
+    assert ch.kws['pn_inhadd'] == 3.5 and ch.breadth == E.Breadth('fitted') and ch.fold_breadth
+    folds = [['ms', 'pa'], ['eb']]
+    assert E.change_of(d, 'A1weak', 1, folds).breadth == E.Breadth('fitted', without=('eb',))
+    assert E.change_of(d, 'A1', 1, folds) is E.NO_CHANGE
+    r = E.form_records(d)
+    assert r['A1weak-LIN-cb']['map'] == dict(n=1.0, ceiling=None, thr=0.0) and r['A1weakL0']['map'] is None
+    json.dumps(r, allow_nan=False)
+
+    def one(**x):
+        return dict(kw, bases=dict(weak=dict(BASES['weak'], **x)))
+    for bad in (dict(kw), one(breadth=None, coords=dict(pnkc={'A': 0.1})), one(breadth=None, words=''),
+                one(breadth=None, kws=dict(pn_rates=1)), one(breadth=None, kws=dict(x='text')),
+                one(breadth=dict(lobe='nolobe')), one(breadth=None, coords=dict(mapn={'n': 0.1})), one(unknown=1),
+                dict(kw, bases={}), dict(kw, bases=dict(Weak=BASES['weak'])),
+                dict(kw, bases=base1, steps=[dict(s, fits=[dict(cell='N', form='A1')]) if s['id'] == '2' else s
+                                             for s in steps])):
+        with pytest.raises(ValueError):                                 # the first: the exponent would reach -1
+            E.check_design(_design(cells=cells, **bad))
+
+
+def test_a_read_on_a_changed_base(stubbed, monkeypatch):
+    seen = stubbed['seen']
+    lock = dict(design=dict(bases=BASES), fit_rules=dict(folds=[['ms'], ['eb', 'pa']]))
+    monkeypatch.setattr(E, 'breadth_series', lambda b, w: pd.Series([1.0]))
+    got = {}
+    monkeypatch.setattr(E, 'apl_weights', lambda w, gains, br=None: (got.update(gains=gains, breadth=br),
+                                                                    M.point_weights('A1', w, {}))[1])
+    rows = {k: dict(tag=k, form=f, label='x', panel='megamat', wiring='P3', profiles='{}', fold=fo)
+            for k, f, fo in (('plain', 'A1', ''), ('weak', 'A1weak', ''), ('fold0', 'A1weak', 0), ('fold1', 'A1weak', '1'))}
+    r = E.run_read(rows['plain'], lock)
+    assert got == dict(gains={}, breadth=None) and r['change'] is None and r['breadth'] is None
+    assert seen['builds'][-1]['kws'] == dict(pn_inhadd=7.0)
+    r = E.run_read(rows['weak'], lock)
+    assert seen['builds'][-1]['kws'] == dict(pn_inhadd=3.5, pn_inhsc=2.0)
+    assert got == dict(gains=dict(kcapl={'A': 0.2}), breadth=E.Breadth('fitted', exponent=1.0))
+    assert r['coords'] == dict(kcapl={'A': 0.2}) and r['change']['kws']['pn_inhsc'] == 2.0
+    for k, odors in (('fold0', ('ms',)), ('fold1', ('eb', 'pa'))):
+        E.run_read(rows[k], lock)
+        assert got['breadth'] == E.Breadth('fitted', without=odors, exponent=1.0)
+    ch = E.change_of(lock['design'], 'A1weak')
+    E.hold_and_run(E.form_of('A1weak'), 'P3', 'megamat', dict(breadthk={'k': -1.0}), 'x', change=ch)
+    assert got['breadth'].exponent == 0.0
+    with pytest.raises(ValueError, match='fixed'):
+        E.hold_and_run(E.form_of('A1weak'), 'P3', 'megamat', dict(kcapl={'B': 0.1}), 'x', change=ch)
+    off = E.hold_and_run(E.form_of('A1weakL0'), 'P3', 'megamat', {}, 'x', change=ch)['apl_off']
+    assert off['against'] is None                                       # another antennal lobe: not the start's APL-off run
+
+
+def test_the_identities_of_a_maps_settings_and_the_breadth(stubbed, monkeypatch):
+    seen, got = stubbed['seen'], {}
+    monkeypatch.setattr(E, 'breadth_series', lambda b, w: pd.Series([1.0]))
+    monkeypatch.setattr(E, 'apl_weights', lambda w, gains, br=None: (got.update(br=br), M.point_weights('A1', w, {}))[1])
+    monkeypatch.setattr(E, 'form_reference', lambda f, w, p: 2.0 if f.reference_form else None)
+    monkeypatch.setattr(E, 'set_map', lambda b, f, ref, c: dict(arm=f.arm, ref=ref, c=c))
+    monkeypatch.setattr(N, 'one_apl_reader', lambda arm, mp=None: arm)
+    assert E.identity('mapn@real')['exact'] and seen['form']['arm'] == 'LIN-cb' and seen['reader'] == 'P2-cb'
+    assert seen['form']['c'] == dict(n=1.0, ceiling=np.inf, thr=0.0) and seen['form']['ref'] == 2.0
+    assert E.identity('breadthk@M1')['exact'] and got['br'] == E.Breadth() and seen['form']['arm'] == N.LINEAR
+
+
+# ---------------------------------------------------------------------------
 # maps, solves, folds and deals
 
 def test_map_columns_per_unit_coordinate():
@@ -676,6 +893,8 @@ def test_the_folds_leave_their_odors_out_and_the_share_is_theirs(monkeypatch):
     assert k['keep_share'] == pytest.approx(0.5 / 0.8) and k['holds']
     k = E.fold_keep(CM, folds, {i: CM.r0 * 0.9 for i in range(4)}, one)
     assert k['keep_share'] == pytest.approx(0.125) and not k['holds']
+    k = E.fold_keep(CM, folds, {i: CM.r0 * 0.9 for i in range(4)}, one, {i: CM.r0 * 1.4 for i in range(4)})
+    assert k['keep_share'] == pytest.approx(0.5 / 0.8) and k['holds']    # each fold's fall from its own base
 
 
 # ---------------------------------------------------------------------------
@@ -731,6 +950,7 @@ def test_the_classes():
     assert _point(folds=dict(holds=False))['passes_megamat'] is False
     assert _point(deals=None)['passes_megamat'] is None and _point(panels=None)['holds'] is None
     assert _point(panels=None)['passes_megamat'] is True
+    assert _point(deals=None, dealt=False)['passes_megamat'] is True     # no parameter a glomerulus: no deal to beat
 
 
 def test_the_panels_verdict():
@@ -812,6 +1032,7 @@ class World:
                                np.zeros(len(self.base)))
 
     def base_missing(self, form, wirings, panel='megamat'):
+        form = E.base_form(form)
         return [w for w in wirings if form != 'A1' and E.read_tag(form, 'base', panel, w) not in self.held]
 
     def classes(self, lock, fits, specs, held, **kw):
@@ -915,3 +1136,22 @@ def test_an_advance_refused_by_a_budget_leaves_no_trace(monkeypatch):
     with pytest.raises(RuntimeError, match='budget'):
         w.make()
     assert set(w.rl['step']) == {'1'} and not E.load_fits()['fits'] and not (E.out_dir() / E.ADVANCE_LOCK).exists()
+
+
+def test_a_maps_power_is_fitted_with_the_gains_and_each_fold_has_its_own_base(monkeypatch):
+    d = _small_design()
+    d['bases'] = dict(own=dict(words='the breadth without each fold', fold_breadth=True))
+    d['cells'] = dict(d['cells'], KN=['pnkc', 'mapn'])
+    d['steps'] = [dict(s, fits=[dict(cell='KN', form='A1own-LIN-cb')]) if s['id'] == '2' else s for s in d['steps']
+                  if s['id'] in ('0', '1', '2', '3')]
+    d['stop'] = dict(d['stop'], closes=['3'])
+    w = World(monkeypatch, d, dict(TARGET, mapn={'n': 0.5}), noise=0.02)
+    w.make()
+    f = E.load_fits()['fits']['A1own-LIN-cb-KN']
+    assert len(f['names']) == 6 + 1 and E.fall_of(f) > 0.063 and f['fold_bases'] is True
+    n = E.split_coords(f['names'], E.label_x(f, M.fit_points(f)['record']['label']))['mapn']['n']
+    assert n == pytest.approx(0.5, abs=0.15)
+    b = w.rl[w.rl['what'] == 'base']
+    assert set(b['form']) == {'A1own'}                                  # the linear setting's base is the linear one's
+    fo = b[b['label'] != 'base']
+    assert set(zip(fo['label'], fo['fold'])) == {(f'base-o{i}', str(i)) for i in range(4)} and len(fo) == 8
