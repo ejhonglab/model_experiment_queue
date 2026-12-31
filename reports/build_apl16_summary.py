@@ -3,8 +3,8 @@
 
 The APL16 Summary is the all-experiments summary as it was organized around the APL effect on Yang's APL16 panel, the
 main target until 2026-11-24. On 2026-11-25 Tom asked for a new summary along the stage target, titled "Summary"
-(reports/summary_template.md, built by build_summary.py), and for this one to be renamed "APL16 Summary". It is kept as
-it stood then and rebuilt only on request: new experiments are folded into the Summary. It is built as the digest pages
+(reports/summary_template.md, built by build_summary.py), and for this one to be renamed "APL16 Summary". Its
+experiments end there; its final version is of 2026-12-30 (Yang). It is rebuilt only on request: new experiments are folded into the Summary. It is built as the digest pages
 are (build_summary.page_main: the same template syntax and steps, reading only what build_summary.py already produced:
 the APL-effect scores and matrices, the progress plot), to the shared directory's add_to_reports/apl16_summary.md
 (generated: edit the template, never that file) with its sidecar apl16_summary.values.json, and the page

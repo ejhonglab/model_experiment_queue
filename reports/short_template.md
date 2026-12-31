@@ -9,7 +9,7 @@ strength by odor: Each odor's response rate, the fraction of units that respond 
 best family: The model that the earlier work ended with, on eight wirings: the hemibrain's and seven randomized versions of it, each fitted by itself to the KC recordings of the APL16 panel and to nothing else. Its APL weights each KC by how broadly the KC responds, it inhibits the PN boutons as well as the claws, and it has an inhibition among KCs.
 the fitted model: The first fit of the best family to all megamat stages with the antennal lobe's normalization searched, made at the half-second pulse on half of the family's wirings against half of each stage's flies and read on the others. It is one fit.
 The fitted model: The first fit of the best family to all megamat stages with the antennal lobe's normalization searched, made at the half-second pulse on half of the family's wirings against half of each stage's flies and read on the others. It is one fit.
-held-out panels: The panels that no fit of the megamat stages has used, each recorded at the KC somata: validation2, the control mixtures, and the APL16 panel with APL on and with APL off. The kiwi mixtures are reported beside them and gate nothing.
+held-out panels: The panels that no fit of the megamat stages alone used, each recorded at the KC somata: validation2, the control mixtures, and the APL16 panel with APL on and with APL off. One choice among cells of the calyx and one fit of gains by glomerulus had validation2's baseline flies and the APL16 panel's somata in their loss. The kiwi mixtures are reported beside them and gate nothing.
 flies' pulses: The odor pulses that the flies were given, which last several seconds. A model at the flies' pulses is run for that long with both of its response rates held again, and read over the flies' windows.
 half-second pulse: The pulse of every fit and of every value of record: the model is run for half a second and read over it.
 model flies: Runs of the model that each pair one wiring with one ORN fly's own input, in place of the mean over the ORN flies. The spread of the megamat stage error over them is the bar of record.
@@ -57,7 +57,7 @@ Each finding ends with how firm it is.
 
 **The fitted model's hold on the held-out panels was found once.** No fit made again holds, and with the flies resampled its hold is read on {{E143_megamat_fly_sampling/class_shares.csv:table=E136_stage_population_fit;arm=A1:share_scored ~ .2f}} of the draws. At the flies' pulses it is megamat only. *A lead.*
 
-**Every gain on the stages costs the APL effect:** each setting that lowers the megamat stage error raises the pattern part of the APL-effect loss, which no stage fit sees. *Held.*
+**Every gain on the stages costs the APL effect:** each setting that lowers the megamat stage error raises the pattern part of the APL-effect loss, a test that gates nothing. *Held.*
 
 **On strength by odor these flies do not decide the calyx.** Megamat's claw and soma flies do not order models that differ only in the calyx, and one held-out panel does through {{E137_heldout_readings/validation2_flies.csv:flies=six;rule=e134:n_flies ~ w}} of its flies. The pattern of sharing orders them, and no gate with it is adopted. *Held as a negative.*
 

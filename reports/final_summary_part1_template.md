@@ -369,7 +369,7 @@ The notes kept for the final report that bear on this part, with where each is u
 
 | note | where it bears on this part |
 |---|---|
-| the APL16 Summary, kept as it stood on 2026-11-25 | the long form of this part, with a section for each experiment |
+| the APL16 Summary | the long form of this part, with a section for each experiment |
 | the digests of what was learned since the main goal's changes, and from the recordings that arrived later | the common error, and the recordings' unit, time course and maps of APL, at more length |
 | how the KC responses of the APL16 panel are made | the caveat on the recordings' unit |
 | how two sets of KC recordings agree | the yardstick for megamat's pairs in the section on the gap |

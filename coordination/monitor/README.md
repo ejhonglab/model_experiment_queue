@@ -17,8 +17,8 @@ the bar at the top (the address remembers the view: `#summary`, `#final-summary-
 
 - **Report** (the default), with its sub-tabs: **Summary**, the latest all-experiments summary,
   **Short**, the summary condensed into about a 5 minute read,
-  **APL16 Summary**, the summary as it was organized around the APL effect until 2026-11-25 (kept as it
-  stood then, rebuilt only on request),
+  **APL16 Summary**, the summary as it was organized around the APL effect until 2026-11-25 (final version of
+  2026-12-30, rebuilt only on request),
   **Experiments and mechanisms**, the report page with the experiment list, **Calyx
   organization effects**, what was learned about the ideas on the calyx's organization that Tom's
   boss raised, and **Glomerulus-specific APL weights**, the note on whether many glomerulus-specific

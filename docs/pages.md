@@ -43,7 +43,7 @@ Pages that several hosts rewrite, the all-experiments summary and the report pag
 as artifacts (Tom, 2026-11-10): the same HTML is built as before and saved to reports/ only, with
 `reports/save_report_copy.py <index.html> <name>` and no URL (the README row says "local"); the queue monitor
 (http://hal:17486, Report tab) serves them from `current-summary.html` and `current-report.html` (and the APL16
-Summary, kept as it stood on 2026-11-25, from `current-apl16-summary.html`). Before
+Summary, whose experiments end on 2026-11-25, in its final version of 2026-12-30, from `current-apl16-summary.html`). Before
 saving, pull, and build from a template (or report markdown) at origin/main or ahead of it with your own
 change only, so that no other host's content is dropped; `reports/publish_check.py <old copy> <new build>` lists
 what the previous copy has that a new build lacks. Per-experiment pages and add_to_reports pages are
