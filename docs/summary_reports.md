@@ -459,3 +459,6 @@ Canonical experiment names for summary reports:
 | E204 | the PN dendrites' fall over the pulse given to the saved models as levels |
 | E205 | a fall made at the PN stage over the pulse, held to the flies' dendrites |
 | E206 | the PN dendrites' fall over the pulse by glomerulus, and a term with sizes per glomerulus at the PN stage |
+| E207 | a sensitivity to lateral inhibition per glomerulus at the antennal lobe's stage, held to the recorded PN dendrites |
+| E208 | feedforward gains by glomerulus fitted on megamat's stages, alone and with the gains to and from APL |
+| E209 | what the antennal lobe's wiring predicts, class of connection by class |
