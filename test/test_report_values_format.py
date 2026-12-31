@@ -130,3 +130,28 @@ def test_last_experiment_reads_states_with_an_outcome(tmp_path, monkeypatch):
     last = report_values._last_experiment()
     assert last.value.endswith('-11-29 18:21')
     assert '(E3)' in str(vars(last))
+
+
+@pytest.mark.parametrize('text, expected', [
+    ('no class', 'no verdict'),
+    ('no class: a hold fails', 'no verdict: a hold fails'),
+    ('would have no class under sharing alone', 'would have no verdict under sharing alone'),
+    ('Classes of rule 3; its class, read on T', 'Verdicts of rule 3; its verdict, read on T'),
+    ('the class as amended (step1_classes.json)', 'the verdict as amended (step1_classes.json)'),
+    ("E136's classes.json `spreads`", "E136's classes.json `spreads`"),
+    ('part_m_classes.csv', 'part_m_classes.csv'),
+    ('classed as holding', 'judged as holding'),
+    ('no class.', 'no verdict.'),
+    ('a classifier, the className', 'a classifier, the className'),
+    ('holds', 'holds'),
+])
+def test_verdict_words(text, expected):
+    """A variant's "class" is its "verdict" in strings from results files and code (Yang, 2026-12-31)."""
+    from reports.report_values import verdict_words
+    assert verdict_words(text) == expected
+
+
+def test_format_value_words_verdicts_in_strings():
+    assert format_value('no class', None) == 'no verdict'
+    assert format_value('no class', '+.3f') == 'no verdict'
+    assert format_value('0.25', '.2f') == '0.25'

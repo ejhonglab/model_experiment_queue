@@ -43,6 +43,7 @@ from __future__ import annotations
 import glob
 import hashlib
 import json
+import re
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
@@ -347,18 +348,36 @@ _WORDS = ('zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'
           'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty')
 
 
+_VERDICT_WORD = re.compile(r'(?<![\w/-])([Cc])lass(es|ed)?(?!\w)(?!\.(?:json|csv|parquet|py|md)\b)')
+_VERDICT_FORMS = {'': 'erdict', 'es': 'erdicts', 'ed': None}
+
+
+def verdict_words(text: str) -> str:
+    """`text` with "class" in the sense of a variant's result under the gate written as "verdict" (Yang,
+    2026-12-31; docs/summary_reports.md): class -> verdict, classes -> verdicts, classed -> judged, keeping the
+    capital. For strings that come from results files or code ("no class", "its class"), where the word has that
+    sense only; page text is worded in the templates. File names (classes.json, part_m_classes.csv) are left alone."""
+    def sub(m):
+        cap, end = m.group(1), m.group(2) or ''
+        if end == 'ed':
+            return ('J' if cap == 'C' else 'j') + 'udged'
+        return ('V' if cap == 'C' else 'v') + _VERDICT_FORMS[end]
+    return _VERDICT_WORD.sub(sub, text)
+
+
 def format_value(value: Any, spec: Optional[str]) -> str:
     """`value` formatted with `spec` (Python format spec), Unicode minus for negatives; a value
     that rounds to zero carries no minus sign; strings (literals) without a spec are returned as
-    written. The spec `w` writes a count in words: the value rounded to an integer, spelled out
+    written, but for "class" in the sense of a verdict, which is written "verdict" (`verdict_words`).
+    The spec `w` writes a count in words: the value rounded to an integer, spelled out
     from zero to twenty ("two flies") and in digits outside that range."""
     if isinstance(value, str):
         if not spec:
-            return value
+            return verdict_words(value)
         try:
             value = float(value)
         except ValueError:
-            return value
+            return verdict_words(value)
     if spec == 'w':
         n = int(round(float(value)))
         return _WORDS[n] if 0 <= n < len(_WORDS) else str(n).replace('-', '−')

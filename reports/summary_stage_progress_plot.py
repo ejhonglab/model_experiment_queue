@@ -341,6 +341,7 @@ import numpy as np
 import pandas as pd
 
 from kcq import harness as H
+from reports.report_values import verdict_words
 
 OUT = H.shared_dir() / 'results' / 'summary_progress'
 RESULTS = H.shared_dir() / 'results'
@@ -2568,7 +2569,7 @@ def plot_html(pts: pd.DataFrame, fl: Dict[str, float], lv: Optional[Dict[str, fl
         (p.fit.se !== undefined && p.fit.se !== null ? ' (SE ' + f3(p.fit.se) + ', bar ' + f3(p.fit.bar, true) + ')' : '') +
         (p.fit.own_change !== undefined && p.fit.own_change !== null ? '; its change from its own base, ' + p.fit.own_base + ': ' +
           f3(p.fit.own_change, true) + ' (the variant ' + f3(p.fit.own_arm) + ', the base ' + f3(p.fit.own_ref) + ')' : '') +
-        '; class: ' + p.fit.cls + (p.fit.control_fall !== null && p.fit.control_fall !== undefined ? '; the control fit’s fall ' + f3(p.fit.control_fall) : '') + '</span>';
+        '; verdict: ' + p.fit.cls + (p.fit.control_fall !== null && p.fit.control_fall !== undefined ? '; the control fit’s fall ' + f3(p.fit.control_fall) : '') + '</span>';
     } else {
       h += '<br><span class="muted">read on ' + p.reading + '</span>';
     }
@@ -2654,13 +2655,39 @@ def plot_html(pts: pd.DataFrame, fl: Dict[str, float], lv: Optional[Dict[str, fl
             'all flies plus the model\'s change from the family where it was not fitted (the held-out wirings and, at a '
             'fitted stage, the held-out half of the flies). Each point is one experiment\'s best model on that statistic, '
             'among the models inside the realism bands and read on four wirings or more (filled and larger when it was '
-            'the best so far; open when the model has no class or the value holds a stage it was fitted to or set from; '
+            'the best so far; open when the model has no verdict or the value holds a stage it was fitted to or set from; '
             'points above the top of a panel are drawn at its top); the staircase is the best so far over the filled '
             'points. A step smaller than the family\'s spread over its wirings is a near-tie with the best before it; '
             'the popups and the table say which each step is. Hover a point or a step for the experiment, the model '
             'and its readings; click a legend entry to hide or show its line.</div>\n'
             '<details><summary>Table: the best so far on each statistic</summary>' + ''.join(tbl) + '</details>\n'
             '</figure>' + script + '\n')
+
+
+def _verdict_json(s: str) -> str:
+    """A point's popup (JSON) with every string value worded by `verdict_words`; keys are left alone."""
+    def walk(o):
+        if isinstance(o, str):
+            return verdict_words(o)
+        if isinstance(o, dict):
+            return {k: walk(v) for k, v in o.items()}
+        if isinstance(o, list):
+            return [walk(v) for v in o]
+        return o
+    return json.dumps(walk(json.loads(s))) if s else s
+
+
+def verdict_text(pts: pd.DataFrame) -> pd.DataFrame:
+    """`pts` with the text that the plot shows ("why" and the popups) saying "verdict" where the results files and
+    this module's strings say "class" for a variant's result (Yang, 2026-12-31). Only the drawn page changes: the
+    points' logic and the CSV tables keep the files' own words."""
+    out = pts.copy()
+    for col in ('why', 'name'):
+        if col in out.columns:
+            out[col] = [verdict_words(v) if isinstance(v, str) else v for v in out[col]]
+    if 'popup' in out.columns:
+        out['popup'] = [_verdict_json(v) if isinstance(v, str) else v for v in out['popup']]
+    return out
 
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
@@ -2676,7 +2703,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     pts.to_csv(a.out / 'stage_progress_points.csv', index=False)
     pts[pts.new_best][['series', 'exp', 'name', 'completed', 'variant', 'value', 'reading', 'step', 'spread',
                        'near_tie_step', 'popup']].to_csv(a.out / 'stage_progress_best.csv', index=False)
-    (a.out / 'stage_progress_plot.html').write_text(plot_html(pts, floors(), levels()))
+    (a.out / 'stage_progress_plot.html').write_text(plot_html(verdict_text(pts), floors(), levels()))
     pd.set_option('display.width', 200)
     print(pts[pts.best_of_exp].pivot_table(index='series', columns='exp', values='value').round(3).to_string())
     print(f"wrote {a.out / 'stage_progress_plot.html'}, {int(pts.best_of_exp.sum())} points over {pts.exp.nunique()} "

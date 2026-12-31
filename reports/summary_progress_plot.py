@@ -318,6 +318,28 @@ def collect() -> pd.DataFrame:
     return pts
 
 
+# "class" in the sense of a variant's result, in the experiments' names as the index has them, said "verdict" on the
+# plot (Yang, 2026-12-31); the other senses in those names (class of KC, class-resolved, latent classes) stay
+VERDICT_PHRASES = [
+    (re.compile(r"\bclassed as\b"), 'judged as'),
+    (re.compile(r"\bclasses fixed beforehand\b"), 'verdicts fixed beforehand'),
+    (re.compile(r"\b(E\d+'s(?: and E\d+'s)?) classes\b"), r'\1 verdicts'),
+    (re.compile(r"\b(E\d+'s) class\b(?![-\w])"), r'\1 verdict'),
+]
+
+
+def verdict_names(pts: pd.DataFrame) -> pd.DataFrame:
+    """`pts` with its experiments' names saying "verdict" where they say "class" for a variant's result
+    (VERDICT_PHRASES); only the drawn page changes, not the CSV tables."""
+    def word(s):
+        for pat, rep in VERDICT_PHRASES:
+            s = pat.sub(rep, s)
+        return s
+    out = pts.copy()
+    out['name'] = [word(v) if isinstance(v, str) else v for v in out['name']]
+    return out
+
+
 def plot_html(pts: pd.DataFrame) -> str:
     keys = [k for k in METRICS if k in set(pts.metric)]
     series = []
@@ -521,7 +543,7 @@ def main() -> None:
     pts.to_csv(OUT / 'progress_points.csv', index=False)
     best = pts[pts.new_best][['metric', 'exp', 'name', 'completed', 'variant', 'value', 'target', 'gap_closed']]
     best.to_csv(OUT / 'progress_best.csv', index=False)
-    (OUT / 'progress_plot.html').write_text(plot_html(pts))
+    (OUT / 'progress_plot.html').write_text(plot_html(verdict_names(pts)))
     pd.set_option('display.width', 200)
     summ = pts.groupby('metric').agg(experiments=('exp', 'nunique'), first=('baseline', 'first'), best_value=('value', lambda v: v.iloc[(v - pts.loc[v.index, 'target']).abs().argmin()]),
         best_gap=('running_best', 'max'))

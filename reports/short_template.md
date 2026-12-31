@@ -13,7 +13,7 @@ held-out panels: The panels that no fit of the megamat stages alone used, each r
 flies' pulses: The odor pulses that the flies were given, which last several seconds. A model at the flies' pulses is run for that long with both of its response rates held again, and read over the flies' windows.
 half-second pulse: The pulse of every fit and of every value of record: the model is run for half a second and read over it.
 model flies: Runs of the model that each pair one wiring with one ORN fly's own input, in place of the mean over the ORN flies. The spread of the megamat stage error over them is the bar of record.
-near-tie: A fall inside its bar, or a class that is read by a margin inside its standard error or on too few draws of the resampled flies. It is confirmed on other flies, wirings or panels before it counts.
+near-tie: A fall inside its bar, or a verdict that is read by a margin inside its standard error or on too few draws of the resampled flies. It is confirmed on other flies, wirings or panels before it counts.
 co-response: Over a panel's pairs of odors, the number of KCs that respond to both odors of a pair, divided by the number expected if each odor's responders were independent. It is 1 at chance, and it gates nothing.
 realism bands: Four ranges that every model run on the APL16 panel is held to: the response rate with APL on, the ratio of the response rates with APL off and with APL on, the response rate ρ with APL on, and the distribution of the number of odors per KC.
 pattern part: The part of the APL-effect loss that is left once the model's and the flies' mean effects are removed. The APL effect of an odor pair is the distance between the two odors' KC responses with APL on minus their distance with APL off. Lower is better.
@@ -27,7 +27,7 @@ A model of the fly's olfactory pathway is held to the responses recorded at five
 
 Errors are in one-fly units: at 1 a model is as far from the flies as one fly is from the others. The floor, a second sample of the same flies, reads {{min:E136/measure_strength/writeup_values.csv:arm=flies;statistic=floor:value ~ .2f}} to {{max:E136/measure_strength/writeup_values.csv:arm=flies;statistic=floor:value ~ .2f}}. The megamat stage error combines the four stages after the ORNs.
 
-**What counts.** A change "holds" if it lowers the megamat stage error beyond its bar where it was not fitted, and moves no stage or held-out panel away from the flies beyond its own spread over the wirings. If a panel pays, it is "megamat only". The bar was the wirings' spread, {{E136/measure_strength/writeup_values.csv:arm=A1;stage=four_stages;panel=megamat;condition=on;half=held;statistic=bar:value ~ .3f}}, and is now {{json:results/E198_pulse_bar_panels/score.json:part_b.half_second_bar ~ .3f}}, the spread over model flies. No earlier class was restated.
+**What counts.** A change "holds" if it lowers the megamat stage error beyond its bar where it was not fitted, and moves no stage or held-out panel away from the flies beyond its own spread over the wirings. If a panel pays, it is "megamat only". The bar was the wirings' spread, {{E136/measure_strength/writeup_values.csv:arm=A1;stage=four_stages;panel=megamat;condition=on;half=held;statistic=bar:value ~ .3f}}, and is now {{json:results/E198_pulse_bar_panels/score.json:part_b.half_second_bar ~ .3f}}, the spread over model flies. No earlier verdict was restated.
 
 ## Where the best models stand {#standing}
 

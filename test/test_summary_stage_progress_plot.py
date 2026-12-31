@@ -1958,3 +1958,35 @@ def test_table_route_reproduces_e139s_classes_on_the_shared_tables():
         for k, (c, _) in S._class_comps(cl['classes'][v]).items():
             assert comps[k][0]['change'] == pytest.approx(c['change'], abs=1e-12), (v, k)
             assert comps[k][0]['se'] == pytest.approx(c['se'], abs=1e-12), (v, k)
+
+
+def test_verdict_text_words_only_what_is_shown():
+    """The drawn text says "verdict" for a variant's result; the points' logic and file names keep their words."""
+    pts = pd.DataFrame([dict(why='no class: its holds fail', name='the classes at the flies\' pulses',
+                             variant='A1', reading='T', popup=json.dumps({'cls': 'no class', 'note': 'its class, '
+                             "classes.json's cells", 'n': 3, 'cls_list': ['megamat only', 'no class']})),
+                        dict(why='', name='x', variant='B', reading='T', popup='')])
+    out = S.verdict_text(pts)
+    assert out.loc[0, 'why'] == 'no verdict: its holds fail'
+    assert out.loc[0, 'name'] == "the verdicts at the flies' pulses"
+    pop = json.loads(out.loc[0, 'popup'])
+    assert pop == {'cls': 'no verdict', 'note': "its verdict, classes.json's cells", 'n': 3,
+                   'cls_list': ['megamat only', 'no verdict']}
+    assert out.loc[1, 'popup'] == ''
+    assert pts.loc[0, 'why'] == 'no class: its holds fail'     # the input is not changed
+
+
+@pytest.mark.parametrize('name, expected', [
+    ("the ladder, classed as an equal, better or a price", "the ladder, judged as an equal, better or a price"),
+    ("re-draws; classes fixed beforehand; nothing", "re-draws; verdicts fixed beforehand; nothing"),
+    ("by E123's classes, fixed beforehand", "by E123's verdicts, fixed beforehand"),
+    ("E123's and E126's classes, fixed", "E123's and E126's verdicts, fixed"),
+    ("paa's start set by E108's class; each input", "paa's start set by E108's verdict; each input"),
+    ("fits with a class-resolved APL-effect term", "fits with a class-resolved APL-effect term"),
+    ("in the breadth-2 fits, by class of KC", "in the breadth-2 fits, by class of KC"),
+    ("latent classes after deconvolution", "latent classes after deconvolution"),
+])
+def test_progress_plot_verdict_names(name, expected):
+    """The APL16 Summary's progress plot says "verdict" for a variant's result in the experiments' names."""
+    out = SP.verdict_names(pd.DataFrame([dict(name=name, exp='E1')]))
+    assert out.loc[0, 'name'] == expected

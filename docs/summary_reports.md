@@ -130,32 +130,32 @@ text holds.
     table. A setting at fixed scales that carries a factor fitted to megamat flies (the stage fit's bouton scale or its
     scale of the inhibition among KCs) is a fitted variant, whatever else is set beside it. A setting that carries none
     (a rung of the antennal lobe's normalization with the family's calyx) is fitted to no flies: it is read on all eight
-    wirings against all the flies, with the class that its experiment read.
+    wirings against all the flies, with the verdict that its experiment read.
   - **Popups.** A fitted point's popup gives the two readings behind it (the variant's and the family's on the
-    held-out wirings and flies), the change with its standard error over wirings and its bar, the class, and the
+    held-out wirings and flies), the change with its standard error over wirings and its bar, the verdict, and the
     control fit's fall. A note under the plot says in one sentence how fitted points are drawn.
   - **No point:** a variant outside the realism bands; a variant read on fewer than four wirings; a variant with a
     response rate that could not be held at its target on any wiring (it is not at the operating point); a control fit
     or any fit to permuted flies (yardsticks, not models).
   - **Hollow points** are shown, and no staircase steps on them. A staircase steps only on the family's own readings and
-    on a variant that its experiment's score classes as holding: by rule 3 a fall that is megamat only, or bought at
+    on a variant that its experiment's score judges as holding: by rule 3 a fall that is megamat only, or bought at
     another stage's or another view's cost, is not an improvement. So a point is hollow if its variant has any other
-    class (megamat only, one stage at another's cost, strength at another view's cost, does not improve) or none (no
-    better than its control fit, at a bound, a class that differs between readings, an experiment scored without these
-    classes). It is hollow too if its value holds a stage the variant was fitted to or set from, on flies not held out
+    verdict (megamat only, one stage at another's cost, strength at another view's cost, does not improve) or none (no
+    better than its control fit, at a bound, a verdict that differs between readings, an experiment scored without these
+    verdicts). It is hollow too if its value holds a stage the variant was fitted to or set from, on flies not held out
     of that fit: the PN dendrites of the antennal-lobe fits and of the imposed recordings, and a megamat stage error
     that includes them. And it is hollow on another brain's wiring: a step is a change of the model, not of the brain.
     An experiment's point is its lowest filled variant, or its lowest hollow one if none is filled. (Ruled 2026-11-26 on
     hal's questions of 19:46, with the drawing rules above; planned by a Fable subagent, claude-fable-5-2, spawned from
     viki 2026-11-26 19:30.)
-  - **A form drawn more than once** is one variant, and its class is the one that all its draws share, as its
-    experiment reads it. A form whose draws differ has no class, so each draw's point is hollow, with the draw's own
-    class in its popup. The first case: the matrix by distance alone at 1.8 times the family's scale, "megamat only"
-    in one draw and "holds" in the other. It is the rule above for a class that differs between readings. (Ruled
+  - **A form drawn more than once** is one variant, and its verdict is the one that all its draws share, as its
+    experiment reads it. A form whose draws differ has no verdict, so each draw's point is hollow, with the draw's own
+    verdict in its popup. The first case: the matrix by distance alone at 1.8 times the family's scale, "megamat only"
+    in one draw and "holds" in the other. It is the rule above for a verdict that differs between readings. (Ruled
     2026-12-09 on atlas's question of 04:57; planned by a Fable subagent, claude-fable-5-2, spawned from atlas
     2026-12-09 04:57.)
   - **A near-tie hold stays filled, and a near-tie step is marked.** A hold whose deciding margin is under its
-    standard error keeps the class "holds", so its point is filled and a staircase may step on it, as on the two doses
+    standard error keeps the verdict "holds", so its point is filled and a staircase may step on it, as on the two doses
     of the inhibition among KCs. A step smaller than the family's spread over its wirings is a near-tie with the best
     before it, not a gain (rules 3 and 5 of the main goal): the popup and the table under the plot say so, with the
     step and the spread, and so does the Summary's text. The two APL-effect series have no spread, and give the step
@@ -411,8 +411,8 @@ Canonical experiment names for summary reports:
 | E150 | what each panel's flies can decide about the calyx and about the additive term of the antennal lobe's normalization |
 | E151 | validation2's reading of the calyx on its other flies and odors and with each ORN fly's own input |
 | E152 | the stage errors through the odors' sampling, with the two rules for partial panels on planted partial panels |
-| E153 | the classes since the fit of all megamat stages read under strength with sharing and under sharing alone, through the flies' and the odors' sampling |
-| E154 | the sharing error split into its level and its pattern, with the classes since the fit of all megamat stages read under strength with the pattern of sharing |
+| E153 | the verdicts since the fit of all megamat stages read under strength with sharing and under sharing alone, through the flies' and the odors' sampling |
+| E154 | the sharing error split into its level and its pattern, with the verdicts since the fit of all megamat stages read under strength with the pattern of sharing |
 | E155 | the saved settings against the no-step yardstick on the pattern of sharing and on strength by odor, at every megamat stage and at the held-out somata |
 | E156 | the no-step yardstick read as the model is read: the saved settings against their own input, the populations of model flies against theirs, and each setting's own stage before as the prediction for its next |
 | E157 | the dendrite recordings read as the model's boutons are read: the bouton step's counting and reading on the flies' own dendrites and on each setting's |
@@ -440,7 +440,7 @@ Canonical experiment names for summary reports:
 | E179 | the form of the flies' fall over the pulse |
 | E180 | an inhibition that builds during the pulse: APL slowed, and two forms at the PN stage |
 | E181 | a bound on the late firing and the depletion at the fitted model's calyx, at two additive terms |
-| E182 | the classes at the flies' pulses through the flies' sampling |
+| E182 | the verdicts at the flies' pulses through the flies' sampling |
 | E183 | the per-glomerulus gains to and from APL screened at fixed profiles |
 | E184 | the per-glomerulus gains to and from APL fitted on megamat's stages |
 | E185 | APL as glomerulus channels mixed by a measured pair matrix |
