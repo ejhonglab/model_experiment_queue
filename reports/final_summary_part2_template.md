@@ -131,7 +131,7 @@ The megamat stages on strength by odor, in one-fly units; lower is better. "No s
 
 ### What moved each stage {#moved}
 
-Strength by odor on wirings and flies that no fit saw, in one-fly units; lower is better. A change is from the unrefitted family there, and the first row is the flies' own yardstick.
+Strength by odor on the wirings and the half of the flies that the fits of this table did not use, in one-fly units; lower is better. A change is from the unrefitted family there, and the first row is the flies' own yardstick.
 
 | model | PN dendrites | PN boutons | KC claws | KC somata | megamat<br>stage error | change from<br>the family | class | APL16 distance<br>matrices |
 |---|---|---|---|---|---|---|---|---|

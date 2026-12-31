@@ -174,7 +174,7 @@ A panel's cell is the change of its KC somata from the best family's, where posi
 
 ### Gains by glomerulus to and from APL {#gains}
 
-Gains by glomerulus on APL's weights were opened on 2026-12-14, at the PN boutons and the KC claws, in both directions. A change is from the best family's megamat stage error against the half of the flies that no fit used, unless a cell says otherwise, and negative is nearer the flies.
+Gains by glomerulus on APL's weights were opened on 2026-12-14, at the PN boutons and the KC claws, in both directions. A change is from the best family's megamat stage error against the half of the flies that no fit of this section used, unless a cell says otherwise, and negative is nearer the flies.
 
 | what was read | megamat stage error,<br>change where not fitted | share of the fall kept<br>on odors left out | what pays, or the control | APL16 distance<br>matrices |
 |---|---|---|---|---|
@@ -196,7 +196,7 @@ Gains by glomerulus on APL's weights were opened on 2026-12-14, at the PN bouton
 
 ### Other forms of APL {#apl-forms}
 
-A change is of megamat's stage error from its base's, on the wirings and against the half of the flies that no fit used unless a cell says otherwise. Negative is nearer the flies. The bar is {{json:results/E175_flies_pulse_stages/classes.json:spreads_05s.stage ~ .3f}}, and {{json:results/E198_pulse_bar_panels/score.json:part_b.half_second_bar ~ .3f}} for APL's drive.
+A change is of megamat's stage error from its base's, on the wirings and against the half of the flies that the fitted model's fit did not use, unless a cell says otherwise. Negative is nearer the flies. The bar is {{json:results/E175_flies_pulse_stages/classes.json:spreads_05s.stage ~ .3f}}, and {{json:results/E198_pulse_bar_panels/score.json:part_b.half_second_bar ~ .3f}} for APL's drive.
 
 | form of APL | megamat stage error, change | what else it moves |
 |---|---|---|
@@ -242,7 +242,7 @@ The fall of megamat's stage error when stages of the fitted model are put at the
 - **Megamat's bar is a lower bound:** the model flies differ less than recorded flies do. Megamat's holds also borrow the ratio of the two response rates from the APL16 fits, and at a ratio of {{json:results/E174_pn_gain_ladder/lock.json:ratios.0 ~ .1f}} the fitted model's claws move away on {{json:results/E174_pn_gain_ladder/classes.json:reads_apl_strength.A1_r1p6.stages.kc_claw.n_up ~ w}} of its eight wirings.
 - **What would be hard to defend:** next to no lateral inhibition at the additive term {{json:results/E178_additive_term_pulses/lock.json:cells.BK_a3141_g1.term ~ .0f}}, a depletion with no measurement behind its values, a rising threshold at a strength of {{json:results/E176_threshold_accommodation/classes.json:step1.calyx1000-a500t.k ~ .2f}}, and the fitted model's inhibition among KCs with no named carrier.
 - **Realism.** No setting named in the findings leaves a realism band on the APL16 panel. Two reads beside them were flagged: response rate ρ with APL on reads {{min:E174/score_realism.csv:variant=BK_a1000_g2p4:rate_rho_on ~ .2f}} at one cell of the PN stage's gains and {{E192/writeup_apl16.csv:name=F-Jd1;reading=T:rate_rho_on_min ~ .2f}} at one control of the fitted gains, where the band asks {{const:kcq/apl_effect.py:RATE_RHO_MIN ~ .2f}} or more.
-- **The APL effect, a test that no stage fit sees.** At the flies' pulses on the held-out wirings, the setting that holds under both pulses has a pattern part of {{json:results/E181_bound_and_depletion_terms/descriptions.json:price.flies.fitted-dep0.01-ceil3.by_target.z8.value_T ~ .3f}}, against the family's {{json:results/E181_bound_and_depletion_terms/descriptions.json:price.flies.fitted-dep0.01-ceil3.by_target.z8.family_T ~ .3f}}, the fitted model's {{json:results/E181_bound_and_depletion_terms/descriptions.json:price.flies.fitted.by_target.z8.value_T ~ .3f}} and a floor of {{data:apl_effect_pattern_floor ~ .3f}}.
+- **The APL effect, a test that gates nothing.** At the flies' pulses on the held-out wirings, the setting that holds under both pulses has a pattern part of {{json:results/E181_bound_and_depletion_terms/descriptions.json:price.flies.fitted-dep0.01-ceil3.by_target.z8.value_T ~ .3f}}, against the family's {{json:results/E181_bound_and_depletion_terms/descriptions.json:price.flies.fitted-dep0.01-ceil3.by_target.z8.family_T ~ .3f}}, the fitted model's {{json:results/E181_bound_and_depletion_terms/descriptions.json:price.flies.fitted.by_target.z8.value_T ~ .3f}} and a floor of {{data:apl_effect_pattern_floor ~ .3f}}.
 - **Concentrations.** Megamat is at one concentration on both sides. Every number of the APL16 panel involves paa, euc and -aPine, whose ORN input was recorded at another concentration than the KC flies were given.
 
 ## What stays open {#open}
