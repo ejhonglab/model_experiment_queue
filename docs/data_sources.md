@@ -39,6 +39,10 @@ easier to search than the PDF.
 
 ## Connectome data (Tom, 2026-11-17)
 
+Our own queries of neuPrint and the like are allowed as needed (Tom, 2026-12-31, in hal's terminal); the files that the
+rule already excluded stay excluded (docs/decisions.md, 2026-12-31). The first pull is the antennal lobe of the hemibrain
+and the male CNS, by data_prep/fetch_al_connectome.py, into the shared directory's data/al_connectome_neuprint/.
+
 Exception (Tom, 2026-11-20 14:36, in hal's terminal): hong-data's model tables (hong-data bdf546c,
 reference_data/make_connectome.py, built from Pratyush's male-CNS run 2026-10-25-17-31-06) are outside the hold and
 may be read, as a cross-check or as a source. Tom also said, in the same exchange, that olfsysm's `multibouton_claws`

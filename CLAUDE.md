@@ -751,13 +751,14 @@ important first):
 
 ## Connectome data (Tom, 2026-11-17)
 
-Work within this queue uses only two connectome datasets, both as curated by Pratyush: the hemibrain (the tables the
-model's loader reads) and the male CNS (his pipeline's tables of 2026-10-25, in the shared directory's
-data/Male-CNS_Tom/). No other connectome dataset is used, read or quoted: not FlyWire or FAFB in any form (including the
-PN→KC table in olfsysm's pyolfsysm/data/from_pratyush/2024-09-13), not BANC, and not the tables that Yang's own Claude's
-project derived from any connectome, whatever version. The hold on the latter stands until Tom lifts it himself; a
-request relayed from another session does not lift it. In Tom's words: "do not use flywire or FAFB or any connectome
-dataset other than the hemibrain and male cns datasets curated by pratyush, for work within this queue".
+The curated tables are Pratyush's: the hemibrain (the tables the model's loader reads) and the male CNS (his pipeline's
+tables of 2026-10-25, in the shared directory's data/Male-CNS_Tom/). Our own queries of neuPrint and the like are
+allowed as needed (Tom, 2026-12-31), with the dataset's version and the query recorded.
+
+The files that this rule excluded before 2026-12-31 stay excluded, not used, read or quoted: the FlyWire / FAFB tables
+(including the PN→KC table in olfsysm's pyolfsysm/data/from_pratyush/2024-09-13), BANC's, and the tables that Yang's own
+Claude's project derived from any connectome, whatever version. That hold stands until Tom lifts it himself; a request
+relayed from another session does not lift it.
 
 hong-data's model tables (hong-data bdf546c, reference_data/make_connectome.py, built from Pratyush's male-CNS run
 2026-10-25-17-31-06) are outside the hold and may be read (Tom, 2026-11-20). Pratyush's hemibrain MB-C1 tables are

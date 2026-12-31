@@ -563,3 +563,21 @@ What it changes:
 - A pair written as "x to y" needs the unit once.
 - A dimensionless number says so, with what it is a fraction of.
 - This adds to the existing rule that every statistic carries its baseline, direction and target; it does not replace it.
+
+## 2026-12-31 11:2x, Tom (hal's terminal): neuPrint may be queried; the kiwi / control ORN table is his; E208 is to be widened
+
+Context: viki's four asks of 2026-12-31 11:07 and 11:14, put to him by hal.
+
+- **neuPrint.** "yes, let me know what i need for that. the rule about only using pratyush's table was intended to exclude
+  the use of yang's poorly curated (/questionable) tables (and similar). doing our own queries from neuprint or whatever
+  is fine as needed, and the rule is lifted apart from whatever existing files it already excluded."
+  - What it changes: CLAUDE.md, "Connectome data", and docs/data_sources.md. E209's download may run.
+  - What stays: the FlyWire / FAFB and BANC files and the tables of Yang's own Claude's project stay excluded.
+- **The kiwi / control ORN table** (olfsysm's `natmix_orn_deltas()`), whose code comment says "using Sam's ROIs on my data":
+  "yes, he just helped me draw the ROIs. it's my data." It may be used as before. The rule on Sam's data is unchanged.
+- **E208's scope.** "the scope of that E208 seems narrower than what i intended. i wanted the combination of those with
+  modifications to other AL connections (all connections with LNs, reduced to a smaller number of parameters if you think
+  it'd be appropriate), and also combined with a search over the prior search we did to answer my bosses question."
+  - What it changes: E208's design goes back to a planner before any read. The prior search is the per-glomerulus gains to
+    and from APL (E190), the forms of a local APL (E162, E185, E187, E190) and the maps from APL's activity to its
+    inhibition (E191).

@@ -5,9 +5,7 @@ predicts (E209).
     ./venv/bin/python -m data_prep.fetch_al_connectome --list     # the datasets the token sees and their AL ROIs
     ./venv/bin/python -m data_prep.fetch_al_connectome            # both datasets, into the shared directory
 
-**Not to be run until Tom widens the connectome rule of 2026-11-17** (CLAUDE.md, "Connectome data"): the queue's
-connectome tables are Pratyush's, and his hold the calyx only. E209's entry in experiment_priorities.md asks Tom
-whether these same two connectomes' antennal lobes may be read straight from neuPrint. The token is free, from the
+Tom allowed the queue's own neuPrint queries on 2026-12-31 (docs/decisions.md). The token is free, from the
 account page of https://neuprint.janelia.org (account menu > Auth Token); it is read from the environment only.
 
 A name in --datasets without a version (`male-cns`) takes the newest version the server lists; `--list` shows them,
@@ -256,9 +254,8 @@ def _git(args: Sequence[str]) -> Optional[str]:
 README = """# The antennal lobe of {dataset}, from neuPrint
 
 Fetched {generated} by data_prep/fetch_al_connectome.py (model_experiment_queue {commit}), for what the antennal
-lobe's wiring predicts (E209). Server {server}, dataset {dataset} (uuid {uuid}, last modified {last_mod}). The
-connectome rule of 2026-11-17 limits the queue to Pratyush's tables until Tom widens it; these tables are read only
-under his word (docs/decisions.md).
+lobe's wiring predicts (E209). Server {server}, dataset {dataset} (uuid {uuid}, last modified {last_mod}). Tom
+allowed the queue's own neuPrint queries on 2026-12-31 (docs/decisions.md).
 
 - `neurons.parquet` ({n_neurons} rows): every traced neuron with at least {min_syn} synapses (pre + post) in
   {top}. `al_pre`, `al_post`: its synapses there. `roiInfo_al`: its pre / post counts in every AL ROI (JSON).
