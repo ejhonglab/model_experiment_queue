@@ -525,19 +525,19 @@ def test_megamat_gate():
     assert M.megamat_gate(None, flat, SPREAD)['passes'] is None
 
 
-def test_holds_class():
+def test_holds_verdict():
     t = dict(passes=True, read=True)
     flat = {k: dict(change=0.0) for k in PBARS}
-    assert M.holds_class(t, flat, PBARS, [], True)['holds'] is True
+    assert M.holds_verdict(t, flat, PBARS, [], True)['holds'] is True
     for on_t, panels, left in ((dict(passes=False, read=True), flat, []), (t, flat, ['P1']),
                                (t, dict(flat, **{'apl16/apl16/on': dict(change=0.06)}), []),
                                (t, dict(flat, **{'mixtures/cmix/on': None, 'validation2/validation2/on':
                                                  dict(change=0.05)}), [])):
-        assert M.holds_class(on_t, panels, PBARS, left, True)['holds'] is False
-    unread = M.holds_class(t, dict(flat, **{'mixtures/cmix/on': None}), PBARS, [], False)
+        assert M.holds_verdict(on_t, panels, PBARS, left, True)['holds'] is False
+    unread = M.holds_verdict(t, dict(flat, **{'mixtures/cmix/on': None}), PBARS, [], False)
     assert unread['holds'] is None and unread['waits'] == ['mixtures/cmix/on']
-    assert M.holds_class(t, flat, PBARS, None, True)['holds'] is None
-    assert M.holds_class(dict(passes=None, read=False), flat, PBARS, [], True)['holds'] is None
+    assert M.holds_verdict(t, flat, PBARS, None, True)['holds'] is None
+    assert M.holds_verdict(dict(passes=None, read=False), flat, PBARS, [], True)['holds'] is None
 
 
 def test_bands_left():

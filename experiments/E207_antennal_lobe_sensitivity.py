@@ -93,8 +93,8 @@ E135 = 'E135_antennal_lobe_dendrites'
 # ---------------------------------------------------------------------------
 # the constants the lock holds (`check_lock`)
 
-# the two normalizations: the family's (olfsysm's defaults) and the fitted model's (E136's arm A1 at its classed point,
-# as E142's `a1_point` gives it; step 0 checks the values)
+# the two normalizations: the family's (olfsysm's defaults) and the fitted model's (E136's arm A1 at the point of its
+# verdict, as E142's `a1_point` gives it; step 0 checks the values)
 NORMS: Dict[str, Dict[str, float]] = {
     'family': dict(pn_inhadd=31.4088, pn_inhsc=368.6631),
     'fitted': dict(pn_inhadd=1017.3029960275284, pn_inhsc=598.8538286521416),
@@ -824,7 +824,7 @@ def e135_identity(ctx) -> dict:
 
 
 def fitted_identity(stage) -> dict:
-    """The fitted model's normalization: its values are E136's classed point (E142's `a1_point`); the port there
+    """The fitted model's normalization: its values are those of E136's verdict (E142's `a1_point`); the port there
     returns the PN rates of the fitted model's own saved megamat run on the hemibrain's wiring (E136's, by E142's
     `a1_saved`; E134's reading); and megamat's strength error at both normalizations, by E200's reader, is the
     record's."""
@@ -1481,7 +1481,7 @@ def run_read(row: Mapping, lane: str, lock: Mapping, choice: Mapping, fits: Mapp
             raise RuntimeError(f"{tag}: the run at the held parameters is not the hold's: {ident}")
         t_off, t_on, f_off, f_on = ha['targets']
         info = dict(experiment=EXPERIMENT, tag=tag, step=row['step'], arm=row['arm'], panel=panel, wiring=wiring,
-                    model=AL.FAMILY, base="the fitted model (E136's arm A1 at its classed point)", reading='held',
+                    model=AL.FAMILY, base="the fitted model (E136's arm A1 at the point of its verdict)", reading='held',
                     z=point['z'], **point['pn_kws'], hold_rule=E142.A1_HOLD_RULE, start_params=p0, params=params,
                     params_off=params_off, targets=dict(on=int(t_on), off=int(t_off), frac_on=float(f_on),
                                                         frac_off=float(f_off)),
@@ -1531,7 +1531,7 @@ def run_read(row: Mapping, lane: str, lock: Mapping, choice: Mapping, fits: Mapp
 
 
 # ---------------------------------------------------------------------------
-# the classes and the outcome (pure)
+# the verdicts and the outcome (pure)
 
 def changes_of(arm: Mapping[str, float], base: Mapping[str, float], wirings: Sequence[str]) -> Optional[dict]:
     """Per wiring the arm's value less the base's, their mean and standard error (the SD over the wirings over the root
@@ -1558,8 +1558,8 @@ def megamat_gate(stage_error: Optional[Mapping], stages: Mapping[str, Optional[M
                 near_tie=bool((any(below) and not all(below)) or abs(ch + bar) <= SE_TIMES * float(stage_error['se'])))
 
 
-def holds_class(on_t: Mapping, panels: Mapping[str, Optional[Mapping]], bars: Mapping[str, float],
-                bands_left: Optional[Sequence[str]], mixtures: bool) -> dict:
+def holds_verdict(on_t: Mapping, panels: Mapping[str, Optional[Mapping]], bars: Mapping[str, float],
+                  bands_left: Optional[Sequence[str]], mixtures: bool) -> dict:
     """Whether a candidate holds (pure): the gate passes on T's wirings too (`megamat_gate`), no held-out panel's KC-soma
     error rises beyond its own spread over the eight wirings, and no realism band is left that the base keeps. 'holds'
     is False as soon as one fails, None while something it needs is unread; with the mixtures' setting off it is never
@@ -2220,10 +2220,10 @@ def score_reads(F, names: Mapping[str, str], arm: str, lock: Mapping) -> dict:
                 o = {c: (run.conditions[c]['responses'], run.conditions[c]['spike_counts']) for c in R.CONDITIONS}
                 bands.setdefault(x, {})[w] = dict(full_row(o), **F.apl16_realism(o['on'][0], o['off'][0]))
     pc = {'/'.join(k): changes_of(pv[arm].get(k, {}), pv[BASE].get(k, {}), ALL_WIRINGS) for k in PANEL_KEYS}
-    cls = holds_class(on_t, pc, lock['panel_spreads'], bands_left(bands.get(arm, {}), bands.get(BASE, {})),
-                      mixtures_allowed(lock))
-    rec['step3'] = dict(holds=cls['holds'], cls=cls, on_T=on_t, T_values=v, T_changes=ch, panels=pc, apl16=bands,
-                        concentrations=H.APPROX_CONC_NOTE,
+    verdict = holds_verdict(on_t, pc, lock['panel_spreads'], bands_left(bands.get(arm, {}), bands.get(BASE, {})),
+                            mixtures_allowed(lock))
+    rec['step3'] = dict(holds=verdict['holds'], verdict=verdict, on_T=on_t, T_values=v, T_changes=ch, panels=pc,
+                        apl16=bands, concentrations=H.APPROX_CONC_NOTE,
                         control_mixtures_in_megamats_units=mixture_units_beside(F, names, arm, lock))
     return rec
 
