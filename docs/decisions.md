@@ -586,3 +586,17 @@ Context: viki's four asks of 2026-12-31 11:07 and 11:14, put to him by hal.
     with per-glomerulus gains in the same search. also update model to use weaker AL normalization or whatever other changes
     to base model you think are required." So E208 searches the maps together with the gains, from the fitted model (E136's
     A1).
+
+## 2026-12-31 14:10, Yang (viki's terminal): "verdict", not "class", for a variant's result
+
+Yang's words: "when referring to 'class' like this, use the word 'verdict' instead (unless that substitution would be wrong sometimes). make sure no summary report uses class (this meaning of it), or update if needed". Context: viki's reply on which reading of the control mixtures gates had used "class"
+for a variant's result under the gate (holds, megamat only, pays, a near-tie), as the queue's text has since the
+stage target.
+
+What it changes:
+- CLAUDE.md, "Writing results", and docs/summary_reports.md: a variant's result is its verdict, in every page, note
+  and reply. Other meanings of "class" (KC classes, classes of connection, a neuron's class field) keep the word.
+- The summary pages (the Summary, the APL16 Summary, Short, Calyx organization, the final report's opening page and
+  parts 1 to 3) and the canonical names in docs/summary_reports.md are revised by a Fable planner's exact edits.
+- Left as they are: the frozen pages under "Old", the per-experiment notes, experiment_priorities.md, the locks, the
+  code, and file, column and placeholder names.

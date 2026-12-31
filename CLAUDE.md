@@ -597,6 +597,9 @@ Never "rank agreement", "rate rank agreement" or "rate rank match" in new text. 
 has both kinds for the same condition, group them under a spanning header, e.g. "APL on<br>
 ρ(control flies, model), computed on {span=2}" over "response rates" and "odor-odor distances".
 
+A variant's result under the gate (holds, megamat only, pays, a near-tie) is its verdict, never its "class", in
+every page, note and reply (Yang, 2026-12-31). KC classes, classes of connection and the like keep the word.
+
 Describe experiments in plain English ("the per-claw threshold sweep", "the KC-KC lateral
 inhibition experiment"), not by ID. Polished reports (the summary page, the final report)
 use no IDs in prose. Preliminary and experiment-specific notes (the per-experiment markdown,

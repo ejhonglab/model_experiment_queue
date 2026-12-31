@@ -23,6 +23,11 @@ text holds.
   started)`, so a reader can match the page to the per-experiment notes. The Summary's key lists the
   experiments the page names; the APL16 Summary's lists all of them as it stood. Per-experiment
   notes and chat keep "plain-English name (E<n>)".
+- **"Verdict", not "class"** (Yang, 2026-12-31: "when referring to 'class' like this, use the word 'verdict' instead (unless that substitution would be wrong sometimes). make sure no summary report uses class (this meaning of it), or update if needed"). A variant's result under the gate (holds,
+  megamat only, pays, a near-tie, worse, not worse) is its verdict: "the verdict of record", "the verdicts since the
+  stage fit", "given no verdict". "Class" keeps its other meanings: KC classes or types, classes of connection, a
+  neuron's class field. Placeholder keys, file and column names, anchors and code keep their names (part_m_classes.csv
+  and the like). This holds for every page, note and reply (CLAUDE.md, "Writing results").
 - **Two summaries, and which one is kept current** (Tom, 2026-11-25: "have a fable xhigh write a new summary for results along this line of goals. rename the current summary APL16 Summary, and have the new one just be 'Summary'"; the text of these rules planned by a Fable subagent, claude-fable-5-2, spawned from hal 2026-11-25 10:25). The Summary (`reports/summary_template.md`,
   built by `reports/build_summary.py`, saved as `summary_all_experiments`, the monitor's "Summary" view) is organized
   along the stage target ("The main goal for new experiments"). The APL16 Summary (`reports/apl16_summary_template.md`,
