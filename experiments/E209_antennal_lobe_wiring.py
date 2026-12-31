@@ -637,6 +637,22 @@ def spearman_deals(q: np.ndarray, y: np.ndarray, perms: np.ndarray) -> Tuple[flo
     return rho, d
 
 
+def both_halves(rows: Sequence[Mapping], n: int, **extra) -> dict:
+    """The row 'both' of a test read on each half: predicts when every half passes with one sign; with the deals' own
+    rate of doing so (`deals_rate_both`: the share of deals whose dealt statistic passes every half's threshold with
+    one sign; the halves share their deals, so this is the rule's false-pass rate under the deals, halves correlated
+    as they are)."""
+    ok = all(r['passes'] for r in rows) and len({np.sign(r['stat']) for r in rows}) == 1
+    rate = np.nan
+    if all(isinstance(r.get('deals'), np.ndarray) and np.isfinite(r.get('threshold', np.nan)) for r in rows):
+        D = np.array([r['deals'] for r in rows], dtype=float)
+        thr = np.array([r['threshold'] for r in rows], dtype=float)
+        k = (np.abs(D) > thr[:, None]).all(axis=0) & (np.sign(D) == np.sign(D[:1])).all(axis=0)
+        rate = float(k.mean())
+    return dict(half='both', n=n, **extra, stat=float(np.mean([r['stat'] for r in rows])), passes=bool(ok),
+                predicts=bool(ok), deals_rate_both=rate)
+
+
 def gain_test(q: pd.Series, gains: Mapping[str, pd.Series], perms: Optional[np.ndarray] = None,
               n_deals: int = N_DEALS, tag: Sequence[int] = (0,)) -> List[dict]:
     """A quantity by glomerulus against a measured quantity by glomerulus, on each half: Spearman ρ over the glomeruli
@@ -652,9 +668,7 @@ def gain_test(q: pd.Series, gains: Mapping[str, pd.Series], perms: Optional[np.n
     for h, s in gains.items():
         rho, d = spearman_deals(x, s.reindex(gl).to_numpy(dtype=float), perms)
         rows.append(dict(half=h, n=len(gl), **place(rho, d), deals=d))
-    ok = all(r['passes'] for r in rows) and len({np.sign(r['stat']) for r in rows}) == 1
-    rows.append(dict(half='both', n=len(gl), stat=float(np.mean([r['stat'] for r in rows])), passes=bool(ok),
-                     predicts=bool(ok)))
+    rows.append(both_halves(rows, len(gl)))
     return rows
 
 
@@ -705,9 +719,7 @@ def lateral_test(M: pd.DataFrame, x: pd.DataFrame, resid: Mapping[str, pd.DataFr
         s0 = lateral_stat(A, X, E, ti)
         d = np.array([lateral_stat(A[np.ix_(p, p)], X, E, ti) for p in perms])
         rows.append(dict(half=h, n=len(T), n_sources=len(S), **place(s0, d), deals=d))
-    ok = all(r['passes'] for r in rows) and len({np.sign(r['stat']) for r in rows}) == 1
-    rows.append(dict(half='both', n=len(T), n_sources=len(S), stat=float(np.mean([r['stat'] for r in rows])),
-                     passes=bool(ok), predicts=bool(ok)))
+    rows.append(both_halves(rows, len(T), n_sources=len(S)))
     return rows
 
 
@@ -725,7 +737,8 @@ def pair_set_test(Q: pd.DataFrame, pairs: Sequence[Tuple[str, str]], perms: Opti
                   n_deals: int = N_DEALS, tag: Sequence[int] = (0,)) -> dict:
     """A named set of ordered pairs on one matrix (glomeruli x the same glomeruli): the mean of its entries against the
     same mean with the glomerulus labels dealt (one-sided: richer than other pairs), and, for each pair, its percentile
-    among all ordered pairs of distinct glomeruli."""
+    among all ordered pairs of distinct glomeruli (ties at their mean rank, so a zero among many zeros is not at the
+    top), with the share of those pairs that are not zero."""
     G = finite_glomeruli(Q)
     A = Q.reindex(index=G, columns=G).to_numpy(dtype=float)
     A = np.nan_to_num(A, nan=0.0)
@@ -738,8 +751,9 @@ def pair_set_test(Q: pd.DataFrame, pairs: Sequence[Tuple[str, str]], perms: Opti
         perms = deal_perms(len(G), n_deals, tag)
     d = A[perms[:, si], perms[:, ti]].mean(axis=1)
     off = A[~np.eye(len(G), dtype=bool)]
-    pct = [float(stats.percentileofscore(off, A[i, j], kind='weak')) for i, j in idx]
-    return dict(n_pairs=len(idx), **place(stat, d, two_sided=False), pair_percentiles=pct, deals=d)
+    pct = [float(stats.percentileofscore(off, A[i, j], kind='mean')) for i, j in idx]
+    return dict(n_pairs=len(idx), **place(stat, d, two_sided=False), pair_percentiles=pct,
+                share_pairs_nonzero=float(np.mean(off > 0)), deals=d)
 
 
 def finite_glomeruli(Q: pd.DataFrame) -> List[str]:
@@ -1349,7 +1363,8 @@ def part_classes(built: Optional[Mapping[str, dict]] = None, recs: Optional[Mapp
         verdicts.append(dict(test=tid, per_dataset=per_ds, predicts_class=bool(ok)))
     t3 = tests[tests.test.str.startswith('T3_') & (tests.half == 'both')]
     t3_count = {d: dict(n_tests=int((t3.dataset == d).sum()), n_predict=int(t3[(t3.dataset == d)].predicts.sum()),
-                        expected_by_deals=float((t3.dataset == d).sum() * (1 - PREDICT_Q) ** 2),
+                        expected_by_deals=float(t3[t3.dataset == d].deals_rate_both.sum()),
+                        expected_if_halves_independent=float((t3.dataset == d).sum() * (1 - PREDICT_Q) ** 2),
                         which=t3[(t3.dataset == d) & t3.predicts.astype(bool)].test.tolist()) for d in keep}
     reach_rows, reach_summ = [], []
     for d, T in tables.items():

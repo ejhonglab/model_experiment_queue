@@ -208,6 +208,8 @@ def test_gain_test_passes_planted_and_not_dealt():
     halves = {h: q * np.exp(rng.normal(scale=0.2, size=25)) for h in W.HALVES}
     res = W.gain_test(q, halves, n_deals=500, tag=(0,))
     assert res[-1]['predicts'] and res[0]['stat'] > 0.8
+    # the deals' own rate of passing both halves: between the independent halves' 0.0025 and one half's 0.05
+    assert 0.0 <= res[-1]['deals_rate_both'] <= 0.05
     dealt = pd.Series(q.to_numpy()[rng.permutation(25)], index=g)
     assert not W.gain_test(dealt, halves, n_deals=500, tag=(0,))[-1]['predicts']
 
@@ -245,9 +247,14 @@ def test_pair_set_test():
     A[3, 7] = 50.0
     Q = pd.DataFrame(A, index=G, columns=G)
     r = W.pair_set_test(Q, [('g3', 'g7')], n_deals=500, tag=(2,))
-    assert r['passes'] and r['pair_percentiles'][0] == 100.0
+    assert r['passes'] and r['pair_percentiles'][0] > 99.9
     r2 = W.pair_set_test(Q, [('g4', 'g9')], n_deals=500, tag=(2,))
     assert r2['pair_percentiles'][0] < 100.0
+    # a zero among many zeros sits at its mean rank, not at the top
+    Z = pd.DataFrame(np.zeros((30, 30)), index=G, columns=G)
+    Z.iloc[0, 1] = 1.0
+    rz = W.pair_set_test(Z, [('g4', 'g9')], n_deals=50, tag=(2,))
+    assert 45 < rz['pair_percentiles'][0] < 55 and not rz['passes'] and rz['share_pairs_nonzero'] < 0.01
     # a glomerulus a lobe does not hold whole (NaN throughout) is left out of the deals
     Q2 = Q.copy()
     Q2.loc['g0', :] = np.nan
