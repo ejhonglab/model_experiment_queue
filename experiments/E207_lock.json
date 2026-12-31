@@ -1,0 +1,6 @@
+{
+ "experiment": "E207_antennal_lobe_sensitivity",
+ "status": "stub",
+ "note": "interface first: no part runs under a stub; the definitions follow with the implementation, before step 1",
+ "mixtures_panel": {"allowed": false, "why": "a hold: whether the rule on Sam's data covers the kiwi / control-mixture ORN table waits for Tom's answer; no part reads the table while this is false"}
+}
