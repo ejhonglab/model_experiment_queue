@@ -1,0 +1,7 @@
+{
+ "experiment": "E208_feedforward_glomerulus_gains",
+ "status": "draft",
+ "note": "Interface first: a placeholder until `--part lock` writes the definitions. Every read is refused while the status is draft.",
+ "sites": {"pnkc": true, "ornpn": true},
+ "read_cap": 3600
+}
