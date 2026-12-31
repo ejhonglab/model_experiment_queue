@@ -100,10 +100,9 @@ Summary does not make. Its text is written by a Fable subagent and rebuilt only 
 `./venv/bin/python reports/build_short.py` (from reports/short_template.md; reads only what build_summary.py made), then
 `./venv/bin/python reports/save_report_copy.py outputs/_artifacts/short/index.html short --current current-short.html`.
 
-The Report tab's four views right after "Summary", "Final summary (draft)" and "Final, part 1" to "part 3", are the
+The Report tab's four views right after "Summary", "Final summary" and "Final, part 1" to "part 3", are the
 final summary over all experiments: an opening page and three parts, which link to each other (drafted at Tom's
-request of 2026-12-23, final versions at Yang's of 2026-12-30; the opening page's label says draft until its final text
-is in). Their text is written by Fable subagents and rebuilt only on request: for each of `opening`, `part1`, `part2` and
+request of 2026-12-23, final versions at Yang's of 2026-12-30). Their text is written by Fable subagents and rebuilt only on request: for each of `opening`, `part1`, `part2` and
 `part3`, `./venv/bin/python reports/build_final_summary.py <part>` (from reports/final_summary_<part>_template.md; reads
 only what build_summary.py made), then
 `./venv/bin/python reports/save_report_copy.py outputs/_artifacts/final_summary_<part>/index.html final_summary_<part>`.

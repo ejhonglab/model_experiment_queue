@@ -21,7 +21,7 @@ body at most ANSWERS_MAX_BODY bytes, at most ANSWERS_MAX_FILES files per questio
 Everything else is read-only.
 
 Serves `/`, a page with three tabs: Report (the default; sub-tabs Summary, the final summary's
-opening page (a draft) and its three parts, Short, APL16 Summary, Experiments and mechanisms, Calyx
+opening page and its three parts, Short, APL16 Summary, Experiments and mechanisms, Calyx
 organization effects and Glomerulus-specific APL weights), Monitor (`/monitor`, the dashboard; it
 updates itself in place, without a page reload, and not while it is hidden or anything is full
 screen; query parameters `days`, `tokens` and `group` choose what the usage plots show) and Old
@@ -794,7 +794,7 @@ REPORTS = {
     'summary': ('Summary', 'current-summary.html'),
     # the final summary's pages have one fixed name each, so they need no current-*.html link; the view is the
     # file's name with hyphens, which REPORT_LINK_SCRIPT relies on
-    'final-summary-opening': ('Final summary (draft)', 'final_summary_opening.html'),
+    'final-summary-opening': ('Final summary', 'final_summary_opening.html'),
     'final-summary-part1': ('Final, part 1', 'final_summary_part1.html'),
     'final-summary-part2': ('Final, part 2', 'final_summary_part2.html'),
     'final-summary-part3': ('Final, part 3', 'final_summary_part3.html'),

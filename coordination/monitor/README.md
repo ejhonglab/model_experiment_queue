@@ -24,7 +24,7 @@ the bar at the top (the address remembers the view: `#summary`, `#final-summary-
   boss raised, and **Glomerulus-specific APL weights**, the note on whether many glomerulus-specific
   APL weights would fit the KC data and whether the model's tuning is too restrictive (both
   rebuilt only on request).
-  Right after the Summary come the **Final summary (draft)**, the opening page of the final summary over all
+  Right after the Summary come the **Final summary**, the opening page of the final summary over all
   experiments, and its three parts, which link to each other.
   They are the files `reports/current-summary.html`, `reports/final_summary_opening.html` and
   `reports/final_summary_part1.html` to `_part3.html`, `reports/current-short.html`,
