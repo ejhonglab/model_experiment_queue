@@ -581,3 +581,8 @@ Context: viki's four asks of 2026-12-31 11:07 and 11:14, put to him by hal.
   - What it changes: E208's design goes back to a planner before any read. The prior search is the per-glomerulus gains to
     and from APL (E190), the forms of a local APL (E162, E185, E187, E190) and the maps from APL's activity to its
     inhibition (E191).
+  - Added the same day (hal's terminal): "i don't think i want 'yes, but only at fixed settings with no per-glomerulus gains
+    (E191)' to be the only cases of nonlinear APL (combined with other parameter exploration) tested, and also should try
+    with per-glomerulus gains in the same search. also update model to use weaker AL normalization or whatever other changes
+    to base model you think are required." So E208 searches the maps together with the gains, from the fitted model (E136's
+    A1).
