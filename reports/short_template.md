@@ -75,7 +75,7 @@ Each finding ends with how firm it is.
 
 ## What was answered, and what stays open {#open}
 
-**No experiment is running, and none waits to be run.** Nothing read since the fitted model lowers megamat's stage error beyond its bar and holds, and no allowed experiment was judged to have about one chance in ten of doing so. A word from those who direct the project, new data or a new form would start work again.
+**When this page was written no experiment was running, and work has started again since.** Nothing read since the fitted model lowers megamat's stage error beyond its bar and holds, and no allowed experiment had been judged to have about one chance in ten of doing so. A question from one of those who direct the project then started three experiments: two are read and one is running, and the Summary tab says what each tests.
 
 Answered by those who direct the project:
 

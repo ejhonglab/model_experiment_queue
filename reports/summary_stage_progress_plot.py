@@ -307,6 +307,17 @@ with no calyx, so it has no megamat stage error, no KC stage, no held-out panel'
 input. Its letter is (c): no cell with the dendrites' profile passes at the PN stage, so megamat was not read with a
 term and no olfsysm option was written. Its one-size cells are E205's saved cells, which are not drawn either (ruled
 2026-12-23 by a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-23 00:25).
+Not drawn: E207, a sensitivity to lateral inhibition per glomerulus at the antennal lobe's stage, held to the recorded PN
+dendrites: steps 0 and 1 and amendment a1's fits ran the PN stage alone (E135's numpy port), with no calyx. a1's step 2 is
+six megamat reads on the hemibrain's wiring and M1, fewer than four wirings, megamat alone with no held-out panel and no read
+on the APL16 input: the base (A1's saved megamat run, drawn under E136), the kept rung's table of PN rates (family-Wa) and
+its permuted table, a control. Megamat's stage error changes by -0.022 (standard error 0.011) against the held-out half,
+inside the bar of 0.063, so its point would be open if drawn (ruled 2026-12-31 by a Fable subagent, claude-fable-5-2, spawned
+from viki 2026-12-31 16:42).
+Not drawn: E209, what the antennal lobe's wiring predicts, class of connection by class: no model was run. It sets synapse
+counts of the hemibrain's and the male CNS's antennal lobes against E135's recordings and measured gains, E207's fitted
+sensitivities and Hong and Wilson 2015's table, with dealt labels as the control. Its letter is (d), so step 3, its only
+step with a model, was not run (ruled 2026-12-31 by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-31 16:42).
 A variant at fixed scales that carries a fitted arm's parameters (E139's B and K, E141's arms, E142's arms, E144's
 settings: A1's APL→bouton ×0.155 or KC–KC rise, fitted on S against the fit half) is read as a fitted one, where those
 were not fitted: on wirings outside S and, at the megamat stages, against the held-out half; each experiment's own
