@@ -330,6 +330,9 @@ PARAMS_TABLES = {
     # E206: one row per sized term read at step 1 (`--part variants`, from the records alone); its step0*,
     # step1_cells/, step1*, writeup_* and the lock are the readings
     'E206_fall_by_glomerulus': ('variants.csv',),
+    # E207: one row per read of amendment a1's step 2 (experiments/E207_a1_reads.py, `--part variants`: a1_reads/); E207's
+    # own rungs had no read, and its other tables and a1's are the fits' readings
+    'E207_antennal_lobe_sensitivity': ('a1/variants.csv',),
 }
 
 # experiments whose archive holds no KC matrices, or other files the README's general text does not describe: a
@@ -780,6 +783,13 @@ IN_PLACE = {
                               'times as <tag>_<on|acute_off>_spike_times.parquet); the definitions in '
                               'results/E198_pulse_bar_panels/lock.json, step I records there '
                               '(identity_<digest>.json and .csv), with no runs saved'),
+    'E207_antennal_lobe_sensitivity': ('amendment a1\'s reads in a1_reads/ (tag megamat_<arm>_<wiring>; the arm base, the '
+                                       'fitted model with nothing imposed, family-Wa, the PN rates of the kept weighting '
+                                       'of the LN pool at the family\'s normalization on the 28 shared glomeruli, or '
+                                       'family-Wa_perm, the same with the gains and weights of the 28 permuted; the wiring '
+                                       'real or M1), in E134\'s step-3 layout with <tag>_pn_table.parquet (the PN rates '
+                                       'imposed); params.csv\'s pn_terms (JSON) has each fold\'s normalization, ln_inhsc, '
+                                       'power, scale, gains and weights as applied. E207\'s own rungs had no read'),
     'E202_pulse_stage_fit': ('every read in read/ (tag <arm>_<panel>_<wiring>; the arm fitp<k> the fit\'s call k at '
                              'megamat\'s 3 s pulse on real and M1, twinp<k>-p05 the twin\'s at 0.5 s, fitpt and twinpt '
                              'their best calls on T (and, on a fall, the held-out panels), -p05 at the half-second '
